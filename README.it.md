@@ -18,10 +18,26 @@ Questo è il codice che crea e apre i file `.vault` in [Vault Semplice](https://
 | Voglio… | Vai a |
 |---|---|
 | cifrare un file subito, senza installare niente | [vaultsemplice.com](https://vaultsemplice.com) |
+| installare il programma sul telefono o sul computer | [Download](#download) |
 | cifrare file e cartelle dal terminale | [Riga di comando](#riga-di-comando) |
 | creare vault dal mio JavaScript | [Libreria](#libreria) |
 | controllare come funziona | [Come nasce un vault](#come-nasce-un-vault) e [il formato del file](docs/FORMAT.md) |
 | sapere cosa non protegge | [Limiti](#limiti) |
+
+## Download
+
+| Sistema | Scarica |
+|---|---|
+| Android | [APK 1.3.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64-setup.exe) · [.msi](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64.msi) |
+| macOS Apple silicon | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-AppleSilicon.dmg) |
+| macOS Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-Intel.dmg) |
+| Linux x86-64 | [.AppImage](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.AppImage) · [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-amd64.deb) · [.rpm](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.rpm) |
+| Riga di comando (Node.js 18+) | [CLI 2.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip) |
+| Browser | [vaultsemplice.com](https://vaultsemplice.com) |
+
+Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/download). Per controllare un file confronta il suo SHA-256 con [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). I programmi desktop sono alla versione 0.1.0 e gli installer Windows non sono firmati, quindi Windows può mostrare un avviso: lo spiega la [guida Windows](https://documentation.vaultsemplice.com/?guide=windows-security).
 
 ## Per iniziare
 
