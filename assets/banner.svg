@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-label="Vault Semplice. Encrypt any file. The key stays yours.">
+  <rect width="1280" height="320" rx="20" fill="#0b1220"/>
+  <g transform="translate(84 84) scale(.1484)">
+    <rect width="1024" height="1024" rx="210" fill="#fff"/>
+    <g fill="none" stroke="#0b1220" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="48" d="M512 248 286 394v225c0 82 43 157 113 199l113 68 113-68c70-42 113-117 113-199V394L512 248Z"/>
+      <path stroke-width="48" d="M410 648V496a102 102 0 0 1 204 0v152"/>
+      <path stroke-width="48" d="M394 648h236v154L512 872 394 802V648Z"/>
+      <circle cx="512" cy="694" r="46" stroke-width="36"/>
+      <path stroke-width="36" d="m512 740-13 70h26l-13-70Z"/>
+    </g>
+  </g>
+  <g font-family="'Segoe UI',Inter,system-ui,-apple-system,Helvetica,Arial,sans-serif">
+    <text x="284" y="146" font-size="66" font-weight="700" fill="#fff">Vault Semplice</text>
+    <text x="286" y="192" font-size="27" fill="#cbd5e1">Encrypt any file. The key stays yours.</text>
+    <text x="286" y="236" font-size="18" fill="#94a3b8">AES-256-GCM · ML-KEM-768 · Argon2id · open source</text>
+  </g>
+  <g font-family="ui-monospace,Consolas,Menlo,monospace" font-size="16">
+    <rect x="836" y="76" width="372" height="168" rx="12" fill="#111c33" stroke="#24324f"/>
+    <text x="860" y="116" fill="#93c5fd">$ vault create contract.pdf</text>
+    <text x="860" y="146" fill="#86efac">✓ contract.pdf.vault</text>
+    <text x="860" y="184" fill="#93c5fd">$ vault open contract.pdf.vault</text>
+    <text x="860" y="214" fill="#86efac">✓ contract.pdf</text>
+  </g>
+</svg>
