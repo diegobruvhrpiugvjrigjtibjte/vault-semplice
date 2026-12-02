@@ -1,43 +1,42 @@
 <p align="center">
-  <a href="https://vaultsemplice.com"><img src="assets/banner.svg" alt="Vault Semplice: encrypt any file, the key stays yours" width="100%"></a>
+  <a href="https://vaultsemplice.com"><img src="assets/banner.svg" alt="Vault Semplice" width="100%"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/actions/workflows/test.yml"><img src="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb" alt="Apache 2.0 license"></a>
-  <img src="https://img.shields.io/badge/node-20%2B-2563eb" alt="Node.js 20 or later">
-  <a href="https://vaultsemplice.com"><img src="https://img.shields.io/badge/try%20it-vaultsemplice.com-111827" alt="Try it on vaultsemplice.com"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-2563eb" alt="AGPL 3.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest"><img src="https://img.shields.io/github/v/release/diegobruvhrpiugvjrigjtibjte/vault-semplice?color=2563eb&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/node-20%2B-2563eb" alt="Node.js 20+">
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.it.md">Italiano</a>
+  <b>English</b> · <a href="README.it.md">Italiano</a> &nbsp;|&nbsp; <a href="https://vaultsemplice.com">Try it in the browser</a> · <a href="docs/FORMAT.md">File format</a> · <a href="SECURITY.md">Security</a>
 </p>
 
-This is the code that creates and opens `.vault` files in [Vault Semplice](https://vaultsemplice.com). You can read it, run it, test it and use it in your own programs. Encryption happens on your device, and the password is never sent anywhere.
+**Vault Semplice** turns any file into a `.vault` that only opens with your password or your private key. This repository has the code that creates and opens those files: read it, run it, test it, use it.
 
-| I want to… | Go to |
-|---|---|
-| encrypt a file now, without installing anything | [vaultsemplice.com](https://vaultsemplice.com) |
-| install the program on my phone or computer | [Downloads](#downloads) |
-| encrypt files and folders from the terminal | [Command line](#command-line) |
-| create vaults from my own JavaScript | [Library](#library) |
-| check how it works | [How a vault is made](#how-a-vault-is-made) and [the file format](docs/FORMAT.md) |
-| know what it does not protect | [Limits](#limits) |
+<p align="center">
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.3.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.3.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-AppleSilicon.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux AppImage"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip"><img src="https://img.shields.io/badge/CLI-2.1.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 2.1.0"></a>
+</p>
 
-## Downloads
+<p align="center"><img src="assets/terminal.svg" alt="Creating and opening a vault from the terminal" width="100%"></p>
 
-| System | Download |
-|---|---|
-| Android | [APK 1.3.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64-setup.exe) · [.msi](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64.msi) |
-| macOS Apple silicon | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-Intel.dmg) |
-| Linux x86-64 | [.AppImage](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.AppImage) · [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-amd64.deb) · [.rpm](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.rpm) |
-| Command line (Node.js 18+) | [CLI 2.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip) |
-| Browser | [vaultsemplice.com](https://vaultsemplice.com) |
-
-These are the same programs as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop programs are version 0.1.0 and the Windows installers are not signed, so Windows may show a warning: the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explains it.
+<table>
+<tr>
+<td align="center" width="33%"><img src="assets/icons/trial.svg" width="56" alt=""><br><b>Any file</b><br><sub>Documents, photos, archives, whole folders.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/privacy.svg" width="56" alt=""><br><b>On your device</b><br><sub>Encryption runs locally. The password is never sent.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/security.svg" width="56" alt=""><br><b>Tamper-evident</b><br><sub>Edit the name, the expiry or one byte: it no longer opens.</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="assets/icons/pq.svg" width="56" alt=""><br><b>Post-quantum</b><br><sub>ML-KEM-768 vaults for a public key.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/cli.svg" width="56" alt=""><br><b>From the terminal</b><br><sub>Archives, search, integrity checks, EN and IT.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/docs.svg" width="56" alt=""><br><b>Documented format</b><br><sub>Every field explained, 36 tests.</sub></td>
+</tr>
+</table>
 
 ## Quick start
 
@@ -56,6 +55,40 @@ The example creates and reopens a password vault and a post-quantum vault:
 password vault     417 characters -> "Only for you."
 post-quantum vault 1681 bytes -> "Only for you."
 ```
+
+## See it refuse a forged file
+
+Someone who gets your vault removes the limit of one opening, without knowing the password:
+
+```js
+import { encryptVault, decryptVault } from './core/vault.mjs';
+
+const text = await encryptVault(new TextEncoder().encode('Pay 10 euro.'), { name: 'invoice.txt' }, 'a long password', { maxOpens: 1 });
+const edited = JSON.stringify({ ...JSON.parse(text), maxOpens: 0 });
+
+await decryptVault(text, 'a long password').then(() => console.log('original: opens'));
+await decryptVault(edited, 'a long password').catch((e) => console.log('edited:', e.message));
+```
+
+```text
+original: opens
+edited: Wrong password or modified file
+```
+
+## Downloads
+
+| System | Download |
+|---|---|
+| Android | [APK 1.3.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64-setup.exe) · [.msi](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64.msi) |
+| macOS Apple silicon | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-AppleSilicon.dmg) |
+| macOS Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-Intel.dmg) |
+| Linux x86-64 | [.AppImage](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.AppImage) · [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-amd64.deb) · [.rpm](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.rpm) |
+| Command line (Node.js 18+) | [CLI 2.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip) |
+| Browser | [vaultsemplice.com](https://vaultsemplice.com) |
+
+The programs are the same as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop programs are version 0.1.0 and the Windows installers are not signed, so Windows may show a warning: the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explains it.
 
 ## Command line
 
@@ -140,30 +173,13 @@ const { bytes: opened } = await decryptPostQuantum(pqVault, key.secretKey, key.k
 
 ## How a vault is made
 
-```mermaid
-flowchart LR
-  P[Password] --> K["PBKDF2-SHA-256<br>random 16-byte salt"]
-  K --> A["AES-256-GCM<br>random 12-byte IV"]
-  F[Your file] --> A
-  M["Name, size, expiry,<br>opening limit"] -- authenticated --> A
-  A --> V[(".vault file")]
-```
+<p align="center"><img src="assets/diagram-password.svg" alt="Diagram" width="100%"></p>
 
 The name, the expiry and the opening limit stay readable in the file, but they are tied to the encryption. If somebody edits them, the vault no longer opens.
 
 With a post-quantum vault there is no shared password:
 
-```mermaid
-flowchart LR
-  PK["Recipient's public key"] --> E[ML-KEM-768]
-  E -- shared secret --> H[HKDF-SHA-256]
-  H --> W["AES-256-GCM<br>wraps the file key"]
-  R[Random 256-bit file key] --> W
-  R --> C["AES-256-GCM<br>encrypts the file"]
-  F[Your file] --> C
-  W --> V[(".vault file")]
-  C --> V
-```
+<p align="center"><img src="assets/diagram-post-quantum.svg" alt="Diagram" width="100%"></p>
 
 | | Password vault | Post-quantum vault |
 |---|---|---|
@@ -224,8 +240,15 @@ The website interface, accounts, backups and the Core Lock mode are not part of 
 |---|---|
 | <img src="assets/screenshot-web.png" alt="Create or open a vault on the website" width="420"> | <img src="assets/screenshot-desktop.png" alt="The desktop program" width="420"> |
 
-## Security and contributing
+## Contributing
 
 Found a security problem? Please follow [SECURITY.md](SECURITY.md) and do not open a public issue. For everything else, open an issue or a pull request: `npm test` must pass, and existing vaults must keep opening.
 
-Released under the [Apache License 2.0](LICENSE).
+## License
+
+Copyright (C) 2026 Vault Semplice. The code in this repository is free software under the [GNU Affero General Public License v3](LICENSE).
+
+| You can | You must | You cannot |
+|---|---|---|
+| use it for free, also for work | keep the license and the copyright notice | put it in a closed program that you distribute |
+| study, change and share it | publish your changed source under the same license, also when people use it through a website | use the Vault Semplice name and logo as if your version were ours |

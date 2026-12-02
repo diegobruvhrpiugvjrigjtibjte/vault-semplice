@@ -4,7 +4,7 @@
   "private": true,
   "description": "Open-source cryptographic core of Vault Semplice: .vault file generation, post-quantum vaults and command line.",
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-only",
   "homepage": "https://vaultsemplice.com",
   "repository": {
     "type": "git",
