@@ -181,7 +181,7 @@ npm test
 
 ```text
 core/vault.mjs            vault con password, il codice di generazione del sito
-core/post-quantum.mjs     vault ML-KEM-768 e file di chiave, sorgente del worker del sito
+core/post-quantum.mjs     vault ML-KEM-768 e file di chiave, il motore post-quantistico del sito
 cli/                      il comando "vault", versione 2.1
 docs/FORMAT.md            il formato .vault, campo per campo
 examples/                 un programma da cui partire

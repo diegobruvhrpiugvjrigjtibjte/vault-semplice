@@ -193,7 +193,7 @@ npm test
 
 ```text
 core/vault.mjs            password vaults, the generation code of the website
-core/post-quantum.mjs     ML-KEM-768 vaults and key files, source of the website worker
+core/post-quantum.mjs     ML-KEM-768 vaults and key files, the post-quantum engine of the website
 cli/                      the "vault" command, version 2.1
 docs/FORMAT.md            the .vault format, field by field
 examples/                 a program to start from

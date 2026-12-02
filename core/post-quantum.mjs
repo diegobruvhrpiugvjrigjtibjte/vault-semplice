@@ -1,4 +1,4 @@
-// Post-quantum vaults (ML-KEM-768 + AES-256-GCM): the source of the worker used by vaultsemplice.com.
+// Post-quantum vaults (ML-KEM-768 + AES-256-GCM): the post-quantum engine used by vaultsemplice.com.
 // Kept in step with src/pq-worker-entry.js of the web app.
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { argon2id } from 'hash-wasm';
