@@ -17,9 +17,9 @@
 
 <p align="center">
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.3.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.3.0"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-AppleSilicon.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux AppImage"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip"><img src="https://img.shields.io/badge/CLI-2.1.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 2.1.0"></a>
 </p>
 
@@ -80,15 +80,15 @@ edited: Wrong password or modified file
 | Sistema | Scarica |
 |---|---|
 | Android | [APK 1.3.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64-setup.exe) · [.msi](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Windows-ARM64.msi) |
-| macOS Apple silicon | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-AppleSilicon.dmg) |
-| macOS Intel | [.dmg](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-macOS-Intel.dmg) |
-| Linux x86-64 | [.AppImage](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.AppImage) · [.deb](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-amd64.deb) · [.rpm](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-0.1.0-Linux-x86_64.rpm) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-Windows-ARM64-setup.exe) |
+| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-macos-apple-silicon.tar.gz) |
+| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-macos-intel.tar.gz) |
+| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-linux-arm64.tar.gz) |
 | Riga di comando (Node.js 18+) | [CLI 2.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
-Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/download). Per controllare un file confronta il suo SHA-256 con [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). I programmi desktop sono alla versione 0.1.0 e gli installer Windows non sono firmati, quindi Windows può mostrare un avviso: lo spiega la [guida Windows](https://documentation.vaultsemplice.com/?guide=windows-security).
+Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/download). Per controllare un file confronta il suo SHA-256 con [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). Le app desktop sono alla versione 2.2.0, in inglese e italiano, e funzionano offline senza account. Su Windows l'installatore impiega pochi secondi, non chiede permessi di amministratore e si rimuove da Impostazioni > App. Su macOS estrai l'archivio e fai doppio clic su `INSTALLA-macOS.command`; su Linux estrailo e avvia `./install.sh`. Gli installatori non sono ancora firmati, quindi Windows e macOS possono mostrare un avviso: lo spiegano la [guida alle app](https://documentation.vaultsemplice.com/?guide=apps) e la [guida Windows](https://documentation.vaultsemplice.com/?guide=windows-security).
 
 ## Riga di comando
 
@@ -226,7 +226,11 @@ L'interfaccia del sito, gli account, i backup e la modalità Core Lock non fanno
 
 | Sito | Desktop |
 |---|---|
-| <img src="assets/screenshot-web.png" alt="Creare o aprire un vault sul sito" width="420"> | <img src="assets/screenshot-desktop.png" alt="Il programma desktop" width="420"> |
+| <img src="assets/screenshot-web.png" alt="Creare o aprire un vault sul sito" width="420"> | <img src="assets/screenshot-desktop-it.png" alt="Vault Semplice 2.2 per Windows: home" width="420"> |
+
+| Desktop: crea un vault | Desktop: tema scuro | Installatore Windows |
+|---|---|---|
+| <img src="assets/screenshot-desktop-create-it.png" alt="Creare un vault in tre passi" width="280"> | <img src="assets/screenshot-desktop-dark.png" alt="Aprire un vault con il tema scuro" width="280"> | <img src="assets/screenshot-installer-it.png" alt="L'installatore Windows, in inglese o italiano" width="280"> |
 
 ## Contribuire
 
