@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
-const { encryptVault, decryptVault } = require('./crypto');
+const { encryptVault, decryptVault, vaultMeta } = require('./crypto');
 const { promptPassword } = require('./prompt');
 const { t } = require('./i18n');
 
@@ -75,14 +75,16 @@ async function readArchive(vaultFile, password, keyFile) {
   return { vault, secret, archive: decodeArchive(await decryptVault(vault, secret)) };
 }
 
-async function writeArchive(vaultFile, archive, secret, originalVault = {}, options = {}) {
+async function writeArchive(vaultFile, archive, secret, originalVault = null, options = {}) {
   const packed = encodeArchive(archive.entries, archive.metadata);
+  // Riscrivendo un archivio si passa sempre al formato 3, mantenendo livello, scadenza
+  // e numero massimo di aperture dell'originale (anche se era un formato 2).
+  const original = originalVault ? vaultMeta(originalVault) : {};
+  const level = ['standard', 'alta', 'massima'].includes(original.securityLevel) ? original.securityLevel : undefined;
   const vault = await encryptVault(packed, path.basename(vaultFile, '.vault'), 'application/x-vault-archive', secret, {
-    iterations: originalVault.iterations,
-    keyLength: originalVault.keyLength,
-    securityLevel: originalVault.securityLevel,
-    expiresAt: originalVault.expiresAt,
-    maxOpens: originalVault.maxOpens,
+    securityLevel: level,
+    expiresAt: original.expiresAt,
+    maxOpens: original.maxOpens,
     ...options,
   });
   vault.archiveVersion = 2;
@@ -98,7 +100,7 @@ async function createArchive(inputs, opts = {}) {
   const entries = packEntries(inputs);
   const output = opts.output || `${path.basename(inputs[0])}.vault`;
   const archive = { entries, metadata: { createdAt: new Date().toISOString(), tags: opts.tags || [], favorites: [] } };
-  await writeArchive(output, archive, secret, {}, opts.crypto || {});
+  await writeArchive(output, archive, secret, null, opts.crypto || {});
   return { output, entries, originalBytes: entries.reduce((n, e) => n + e.size, 0), vaultBytes: fs.statSync(output).size };
 }
 

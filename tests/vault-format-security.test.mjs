@@ -178,10 +178,9 @@ test('malformed input: garbage/truncated/empty .vault text fails cleanly instead
   }
 });
 
-test('cross-check: CLI crypto.js (cli) uses the identical AAD field list as core/vault.mjs, for cross-compatibility', () => {
+test('cross-check: the format 3 engine (used by the CLI) keeps the identical version 2 AAD field list', async () => {
+  const { V2_AAD_FIELDS } = await import('../core/vault-engine.mjs');
+  assert.deepEqual([...V2_AAD_FIELDS], VAULT_AAD_FIELDS, 'engine V2_AAD_FIELDS drifted from core/vault.mjs -- version 2 vaults would stop opening');
   const cliSrc = readFileSync(path.join(__dirname, '..', 'cli', 'src', 'crypto.js'), 'utf8');
-  const fieldsMatch = cliSrc.match(/const VAULT_AAD_FIELDS = \[([\s\S]*?)\];/);
-  assert.ok(fieldsMatch, 'VAULT_AAD_FIELDS not found in cli/src/crypto.js');
-  const actualFields = fieldsMatch[1].match(/'([a-zA-Z]+)'/g).map((s) => s.slice(1, -1));
-  assert.deepEqual(actualFields, VAULT_AAD_FIELDS, 'CLI VAULT_AAD_FIELDS drifted from core/vault.mjs -- web<->CLI .vault interoperability for version>=2 vaults would break');
+  assert.match(cliSrc, /engine/, 'the CLI must use the shared engine');
 });

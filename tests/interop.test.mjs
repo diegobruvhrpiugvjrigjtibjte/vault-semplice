@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { encryptVault, decryptVault, AAD_FIELDS } from '../core/vault.mjs';
+import { decryptPasswordVault } from '../core/vault-engine.mjs';
 
 const require = createRequire(import.meta.url);
 const cli = require('../cli/src/crypto.js');
@@ -15,12 +16,20 @@ test('core to CLI, default level', async () => {
   assert.deepEqual(new Uint8Array(await cli.decryptVault(JSON.parse(text), password)), bytes);
 });
 
-for (const [level, iterations] of [['standard', 250000], ['high', 600000], ['maximum', 1200000]]) {
-  test(`CLI to core, ${level} level (${iterations} iterations)`, async () => {
-    const vault = await cli.encryptVault(bytes, file.name, file.type, password, { iterations, securityLevel: level });
-    assert.deepEqual((await decryptVault(JSON.stringify(vault), password)).bytes, bytes);
+// Since 3.0 the CLI writes format 3 (Argon2id); the engine opens it, and the compat option still writes version 2.
+for (const level of ['standard', 'alta', 'massima']) {
+  test(`CLI to engine, format 3, ${level} level`, async () => {
+    const vault = await cli.encryptVault(bytes, file.name, file.type, password, { securityLevel: level });
+    assert.equal(vault.version, 3);
+    assert.deepEqual(new Uint8Array((await decryptPasswordVault(JSON.stringify(vault), password)).bytes), bytes);
   });
 }
+
+test('CLI compat option writes version 2, which the version 2 core still opens', async () => {
+  const vault = await cli.encryptVault(bytes, file.name, file.type, password, { compat: true });
+  assert.equal(vault.version, 2);
+  assert.deepEqual((await decryptVault(JSON.stringify(vault), password)).bytes, bytes);
+});
 
 test('core to CLI, custom iterations', async () => {
   const text = await encryptVault(bytes, file, password, { iterations: 600000 });

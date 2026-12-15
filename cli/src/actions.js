@@ -1,12 +1,12 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { encryptVault, decryptVault } = require('./crypto');
+const vc = require('./crypto');
 const { promptPassword } = require('./prompt');
-const { getLevel, listLevels, levelFromIterations, DEFAULT_LEVEL } = require('./security');
+const { getLevel, listLevels, algorithmText, levelLabel, DEFAULT_LEVEL } = require('./security');
 const { generateRecapPdf } = require('./pdfRecap');
 const ui = require('./ui');
-const { t, localeNumber } = require('./i18n');
+const { t } = require('./i18n');
 
 function mimeFromExt(filePath) {
   const ext = path.extname(filePath).toLowerCase();
@@ -16,6 +16,20 @@ function mimeFromExt(filePath) {
     '.doc': 'application/msword', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   };
   return map[ext] || 'application/octet-stream';
+}
+
+/**
+ * Nome di file sicuro preso dai metadati di un vault: solo il nome, senza cartelle,
+ * cosi' un vault ricevuto da altri non puo' scrivere fuori dalla cartella corrente.
+ */
+function safeFileName(name, fallback = 'output.bin') {
+  const base = path.basename(String(name || '').replace(/\\/g, '/')).replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim();
+  return base && base !== '.' && base !== '..' ? base : fallback;
+}
+
+function readRequired(file) {
+  if (!file || !fs.existsSync(file)) throw new Error(t('action.fileNotFound', { file }));
+  return fs.readFileSync(file);
 }
 
 /**
@@ -64,86 +78,221 @@ async function askSecurityLevel() {
   const value = await ui.selectMenu(t('menu.securityTitle'), levels.map((l) => ({
     label: l.label,
     value: l.id,
-    hint: `${l.description} \u2014 ${localeNumber(l.iterations)} ${t('security.iterationsSuffix')}`,
+    hint: `${l.description} — ${l.summary}`,
   })));
   return getLevel(value);
+}
+
+/** Chiede il tipo di vault da creare. */
+async function askVaultMode() {
+  return ui.selectMenu(t('menu.modeTitle'), [
+    { label: t('menu.modePassword'), value: 'password', hint: t('menu.modePasswordHint') },
+    { label: t('menu.modePostQuantum'), value: 'post-quantum', hint: t('menu.modePostQuantumHint') },
+    { label: t('menu.modeCoreLock'), value: 'core-lock', hint: t('menu.modeCoreLockHint') },
+  ]);
+}
+
+async function askNewPassword(question, minLength = 1) {
+  const first = await promptPassword(question);
+  if (!first) throw new Error(t('action.emptyPassword'));
+  if (first.normalize('NFC').length < minLength) throw new Error(t('crypto.weakPassword'));
+  const second = await promptPassword(t('action.confirmPassword'));
+  if (first !== second) throw new Error(t('action.passwordMismatch'));
+  return first;
+}
+
+function progressPrinter() {
+  if (!process.stdout.isTTY) return undefined;
+  let last = -1;
+  return (percent) => {
+    if (percent === last) return;
+    last = percent;
+    process.stdout.write(`\r${t('action.progress', { percent })}${percent >= 100 ? '\n' : ''}`);
+  };
 }
 
 /**
  * Crea un vault. Opzioni condivise da comando CLI e menu interattivo.
  * @param {object} opts
- *  file, output, password, expiresAt, maxOpens, securityLevelId, generatePdf
+ *  file, output, mode ('password' | 'post-quantum' | 'core-lock'),
+ *  password, expiresAt, maxOpens, securityLevelId, compat, generatePdf   (mode password)
+ *  publicKey                                                             (mode post-quantum)
+ *  recapPassword, recapOutput, layers                                    (mode core-lock)
  */
 async function createVaultAction(opts) {
   const file = opts.file;
-  if (!fs.existsSync(file)) throw new Error(t('action.fileNotFound', { file }));
+  const bytes = readRequired(file);
+  const fileName = path.basename(file);
+  const mimeType = mimeFromExt(file);
+  const mode = opts.mode || (opts.publicKey ? 'post-quantum' : 'password');
+  const outPath = opts.output || `${file}.vault`;
 
-  const password = opts.password || (await promptPassword(t('action.setPassword')));
+  if (mode === 'post-quantum') {
+    const publicKeyText = readRequired(opts.publicKey).toString('utf8');
+    const key = await vc.describePublicKey(publicKeyText);
+    const container = await vc.encryptForPublicKey(bytes, fileName, mimeType, publicKeyText);
+    fs.writeFileSync(outPath, container);
+    const info = vc.inspectPostQuantum(container);
+    return { mode, outPath, pdfPath: null, bytesLength: bytes.length, label: `${info.algorithm} (VSVLT${info.version}PQ)`, keyId: key.keyId };
+  }
+
+  if (mode === 'core-lock') {
+    const recapPassword = opts.recapPassword || (await askNewPassword(t('action.setRecapPassword'), 10));
+    const layers = opts.layers ? Number(opts.layers) : undefined;
+    if (layers !== undefined && (!Number.isSafeInteger(layers) || layers < 1 || layers > 1000)) throw new Error(t('action.invalidLayers'));
+    const r = await vc.coreLockEncrypt(bytes, fileName, mimeType, recapPassword, { layerCount: layers, onProgress: progressPrinter() });
+    const recapPath = opts.recapOutput || `${file}-core-lock.vsrecap`;
+    fs.writeFileSync(outPath, r.container);
+    fs.writeFileSync(recapPath, r.recap);
+    return { mode, outPath, recapPath, pdfPath: null, bytesLength: bytes.length, label: t('action.coreLockLabel', { layers: r.layerCount }) };
+  }
+
+  const password = opts.password || (await askNewPassword(t('action.setPassword')));
   if (!password) throw new Error(t('action.emptyPassword'));
-
   const level = getLevel(opts.securityLevelId || DEFAULT_LEVEL);
-  const bytes = fs.readFileSync(file);
-  const vault = await encryptVault(bytes, path.basename(file), mimeFromExt(file), password, {
+  const vault = await vc.encryptVault(bytes, fileName, mimeType, password, {
     expiresAt: opts.expiresAt || null,
     maxOpens: Number(opts.maxOpens) || 0,
-    iterations: level.iterations,
-    keyLength: level.keyLength,
     securityLevel: level.id,
+    compat: Boolean(opts.compat),
   });
-
-  const outPath = opts.output || `${file}.vault`;
   fs.writeFileSync(outPath, JSON.stringify(vault));
+  const meta = vc.vaultMeta(vault);
 
   let pdfPath = null;
   if (opts.generatePdf) {
     pdfPath = `${outPath}.recap.pdf`;
-    await generateRecapPdf(vault, { vaultPath: outPath, securityLevelLabel: level.label }, pdfPath);
+    await generateRecapPdf(meta, { vaultPath: outPath, securityLevelLabel: levelLabel(meta), algorithm: algorithmText(meta) }, pdfPath);
   }
 
-  return { vault, outPath, pdfPath, bytesLength: bytes.length };
+  return { mode, vault, meta, outPath, pdfPath, bytesLength: bytes.length, label: opts.compat ? t('action.compatLabel') : level.label };
 }
 
 /**
- * Apre (decifra) un vault.
- * @param {object} opts vaultFile, output, password
+ * Apre (decifra) qualsiasi vault: con password (formato 1, 2, 3 e vecchi vault di testo),
+ * post-quantum (chiede il file .vspriv e la sua password) o Core Lock (chiede il
+ * documento di recupero e, per Core Lock 2, la sua password).
+ * @param {object} opts vaultFile, output, password, privateKey, keyPassword, recap, recapPassword
  */
 async function openVaultAction(opts) {
   const vaultFile = opts.vaultFile;
-  if (!fs.existsSync(vaultFile)) throw new Error(t('action.fileNotFound', { file: vaultFile }));
-  const vault = JSON.parse(fs.readFileSync(vaultFile, 'utf8'));
-  const password = opts.password || (await promptPassword(t('action.password')));
+  const bytes = readRequired(vaultFile);
+  const { kind } = vc.detect(bytes);
+  let result;
 
-  const plaintext = await decryptVault(vault, password);
-  const outPath = opts.output || vault.fileName || 'output.bin';
-  fs.writeFileSync(outPath, plaintext);
+  if (kind === 'post-quantum') {
+    const keyPath = opts.privateKey || (await ui.ask(t('action.askPrivateKey')));
+    const privateKeyText = readRequired(keyPath).toString('utf8');
+    vc.inspectPrivateKey(privateKeyText);
+    const password = opts.keyPassword || opts.password || (await promptPassword(t('action.keyPassword')));
+    const r = await vc.openPostQuantum(bytes, privateKeyText, password);
+    result = { bytes: r.bytes, fileName: r.meta.fileName };
+  } else if (kind === 'core-lock') {
+    const recapPath = opts.recap || (await ui.ask(t('action.askRecap')));
+    const recapText = readRequired(recapPath).toString('utf8');
+    const recapPassword = vc.recapNeedsPassword(recapText)
+      ? opts.recapPassword || opts.password || (await promptPassword(t('action.recapPassword')))
+      : '';
+    const r = await vc.coreLockDecrypt(bytes, recapText, recapPassword, { onProgress: progressPrinter() });
+    result = { bytes: r.bytes, fileName: r.fileName };
+  } else if (kind === 'password' || kind === 'legacy-text') {
+    const text = bytes.toString('utf8');
+    const meta = vc.vaultMeta(text);
+    const password = opts.password || (await promptPassword(t('action.password')));
+    const plain = await vc.decryptVault(text, password);
+    result = { bytes: plain, fileName: meta.fileName || (kind === 'legacy-text' ? 'testo.txt' : '') };
+    if (kind === 'password') {
+      // Solo openCount cambia dopo la creazione: non fa parte dei dati autenticati.
+      const vault = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+      vault.openCount = Number(vault.openCount || 0) + 1;
+      fs.writeFileSync(vaultFile, JSON.stringify(vault));
+    }
+  } else {
+    throw new Error(t('crypto.unsupportedVault'));
+  }
 
-  vault.openCount = (vault.openCount || 0) + 1;
-  fs.writeFileSync(vaultFile, JSON.stringify(vault));
-
-  return { vault, outPath };
+  const outPath = opts.output || safeFileName(result.fileName);
+  fs.writeFileSync(outPath, result.bytes);
+  return { kind, outPath };
 }
 
 function infoVaultAction(vaultFile) {
-  const vault = JSON.parse(fs.readFileSync(vaultFile, 'utf8'));
-  return {
-    fileName: vault.fileName,
-    mimeType: vault.mimeType,
-    size: vault.size,
-    createdAt: vault.createdAt,
-    expiresAt: vault.expiresAt,
-    maxOpens: vault.maxOpens,
-    openCount: vault.openCount,
-    securityLevel: vault.securityLevel ? getLevel(vault.securityLevel).label : levelFromIterations(vault.iterations),
-    algorithm: t('action.algorithmFormat', { bits: vault.keyLength || 256, iterations: vault.iterations || 250000 }),
-  };
+  const bytes = readRequired(vaultFile);
+  const { kind, version } = vc.detect(bytes);
+  if (kind === 'password' || kind === 'legacy-text') {
+    const meta = vc.vaultMeta(bytes.toString('utf8'));
+    return {
+      type: t('info.typePassword'),
+      format: meta.formatVersion,
+      fileName: meta.fileName,
+      mimeType: meta.mimeType,
+      size: meta.size,
+      createdAt: meta.createdAt,
+      expiresAt: meta.expiresAt ?? null,
+      maxOpens: meta.maxOpens ?? 0,
+      openCount: meta.openCount ?? 0,
+      securityLevel: kind === 'legacy-text' ? undefined : levelLabel(meta),
+      algorithm: algorithmText(meta),
+    };
+  }
+  if (kind === 'post-quantum') {
+    const info = vc.inspectPostQuantum(bytes);
+    return {
+      type: t('info.typePostQuantum'),
+      format: `VSVLT${info.version}PQ`,
+      fileName: info.fileName,
+      mimeType: info.mimeType,
+      size: info.originalSize,
+      createdAt: info.createdAt,
+      algorithm: info.algorithm,
+      recipientKeyId: info.recipientKeyId,
+      headerAuthentication: info.headerAuthentication,
+    };
+  }
+  if (kind === 'core-lock') {
+    const h = vc.inspectCoreLock(bytes);
+    return {
+      type: t('info.typeCoreLock'),
+      format: `VSCORELK${h.version}`,
+      fileName: h.fileName,
+      mimeType: h.mimeType,
+      size: h.originalSize,
+      createdAt: h.createdAt,
+      layers: h.layerCount,
+      recoveryDocument: h.version === 2 ? t('info.recapProtected') : t('info.recapPlain'),
+    };
+  }
+  if (kind === 'public-key' || kind === 'private-key') {
+    const x = JSON.parse(bytes.toString('utf8').replace(/^﻿/, ''));
+    return { type: t(kind === 'public-key' ? 'info.typePublicKey' : 'info.typePrivateKey'), format: version, algorithm: x.algorithm, keyId: x.keyId };
+  }
+  throw new Error(t('crypto.unsupportedVault'));
+}
+
+/** Crea una coppia di chiavi ML-KEM-1024 + X25519: <prefisso>.vspub e <prefisso>.vspriv. */
+async function keygenAction(opts = {}) {
+  const prefix = opts.output || 'vault-semplice-ml-kem-1024-x25519';
+  const publicPath = `${prefix}.vspub`;
+  const privatePath = `${prefix}.vspriv`;
+  for (const p of [publicPath, privatePath]) {
+    if (fs.existsSync(p) && !opts.force) throw new Error(t('keys.exists', { path: p }));
+  }
+  const password = opts.password || (await askNewPassword(t('keys.setPassword'), 10));
+  const r = await vc.createKeyFiles(password);
+  fs.writeFileSync(publicPath, r.publicKeyText);
+  fs.writeFileSync(privatePath, r.privateKeyText, { mode: 0o600 });
+  return { publicPath, privatePath, keyId: r.keyId, algorithm: r.algorithm };
 }
 
 module.exports = {
   mimeFromExt,
+  safeFileName,
   askMaxOpens,
   askExpiry,
   askSecurityLevel,
+  askVaultMode,
   createVaultAction,
   openVaultAction,
   infoVaultAction,
+  keygenAction,
 };

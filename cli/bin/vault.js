@@ -200,21 +200,35 @@ program
   .option('--expires <isoDate>', t('opt.expires'))
   .option('--max-opens <n>', t('opt.maxOpens'), '0')
   .option('--security <livello>', t('opt.security'), 'standard')
+  .option('--compat', t('opt.compat'))
+  .option('--public-key <file.vspub>', t('opt.publicKey'))
+  .option('--core-lock', t('opt.coreLock'))
+  .option('--layers <n>', t('opt.layers'))
+  .option('--recap-password <password>', t('opt.recapPassword'))
+  .option('--recap-output <path>', t('opt.recapOutput'))
   .option('--pdf', t('opt.pdf'))
   .action(async (file, opts) => {
     try {
       const level = getLevel(opts.security);
-      const { outPath, pdfPath, bytesLength } = await actions.createVaultAction({
+      const mode = opts.coreLock ? 'core-lock' : opts.publicKey ? 'post-quantum' : 'password';
+      const result = await actions.createVaultAction({
         file,
+        mode,
         output: opts.output,
         password: opts.password,
         expiresAt: opts.expires || null,
         maxOpens: Number(opts.maxOpens) || 0,
         securityLevelId: level.id,
+        compat: Boolean(opts.compat),
+        publicKey: opts.publicKey,
+        layers: opts.layers,
+        recapPassword: opts.recapPassword,
+        recapOutput: opts.recapOutput,
         generatePdf: Boolean(opts.pdf),
       });
-      ui.success(t('action.vaultCreated', { path: outPath, bytes: bytesLength, level: level.label }));
-      if (pdfPath) ui.success(t('action.pdfGenerated', { path: pdfPath }));
+      ui.success(t('action.vaultCreated', { path: result.outPath, bytes: result.bytesLength, level: result.label }));
+      if (result.recapPath) ui.success(t('action.recapSaved', { path: result.recapPath }));
+      if (result.pdfPath) ui.success(t('action.pdfGenerated', { path: result.pdfPath }));
     } catch (err) {
       ui.error(err.message);
       process.exit(1);
@@ -226,14 +240,39 @@ program
   .description(t('desc.open'))
   .option('-o, --output <path>', t('opt.outputOpen'))
   .option('-p, --password <password>', t('opt.password'))
+  .option('--private-key <file.vspriv>', t('opt.privateKey'))
+  .option('--key-password <password>', t('opt.keyPassword'))
+  .option('--recap <file>', t('opt.recap'))
+  .option('--recap-password <password>', t('opt.recapPasswordOpen'))
   .action(async (vaultFile, opts) => {
     try {
       const { outPath } = await actions.openVaultAction({
         vaultFile,
         output: opts.output,
         password: opts.password,
+        privateKey: opts.privateKey,
+        keyPassword: opts.keyPassword,
+        recap: opts.recap,
+        recapPassword: opts.recapPassword,
       });
       ui.success(t('action.fileRestored', { path: outPath }));
+    } catch (err) {
+      ui.error(err.message);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('keygen')
+  .description(t('desc.keygen'))
+  .option('-o, --output <prefix>', t('opt.keyPrefix'))
+  .option('-p, --password <password>', t('opt.keyPasswordNew'))
+  .option('--force', t('opt.force'))
+  .action(async (opts) => {
+    try {
+      const r = await actions.keygenAction({ output: opts.output, password: opts.password, force: Boolean(opts.force) });
+      ui.success(t('keys.created', { publicPath: r.publicPath, privatePath: r.privatePath }));
+      console.log(t('keys.keyId', { keyId: r.keyId, algorithm: r.algorithm }));
     } catch (err) {
       ui.error(err.message);
       process.exit(1);
@@ -257,7 +296,7 @@ program
   .description(t('desc.securityLevels'))
   .action(() => {
     listLevels().forEach((l) => {
-      console.log(`${l.id}\t${l.label}\t${l.iterations} ${t('security.iterationsSuffix')}\t${l.description}`);
+      console.log(`${l.id}\t${l.label}\t${l.summary}\t${l.description}`);
     });
   });
 

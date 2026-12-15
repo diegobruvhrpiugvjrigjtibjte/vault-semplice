@@ -1,22 +1,20 @@
 'use strict';
-// Livelli di sicurezza selezionabili per la cifratura di un vault.
-// Piu' alte le iterazioni PBKDF2, piu' lento (e costoso) e' un attacco a forza
-// bruta sulla password — ma anche piu' lenta la cifratura/decifratura stessa.
-// Il livello scelto viene salvato DENTRO al file .vault (campo "iterations"),
-// quindi ogni vault resta apribile anche se in futuro cambi il default:
-// la decifratura legge sempre le iterazioni del file, non quelle correnti.
+// Livelli di sicurezza dei vault con password (formato 3: Argon2id + AES-256-GCM).
+// I parametri vengono dal motore comune (engine.cjs), quindi sono identici a quelli
+// del sito e delle app: la memoria resta sempre a 64 MiB, cosi' anche un telefono
+// apre i vault di qualsiasi livello; cambia il numero di passaggi.
+// Il livello scelto e' scritto dentro l'header autenticato del file, quindi ogni vault
+// resta apribile anche se un giorno cambiano i valori predefiniti.
 //
-// Gli id ('standard' / 'alta' / 'massima') sono stabili e non localizzati:
-// sono scritti dentro ai file .vault esistenti (campo "securityLevel") e
-// usati come valore di --security, quindi cambiarli romperebbe sia i vault
-// gia' creati sia gli script esistenti. Label e descrizione mostrate
-// all'utente sono invece localizzate (vedi i18n.js); ALIASES accetta anche
-// le parole inglesi equivalenti in input, cosi' un utente anglofono non e'
-// costretto a digitare un termine italiano sulla riga di comando.
-const { t } = require('./i18n');
+// Gli id ('standard' / 'alta' / 'massima') sono stabili e non localizzati: stanno
+// dentro i file .vault (campo "securityLevel") e sono il valore di --security.
+// ALIASES accetta anche le parole inglesi.
+const { t, localeNumber } = require('./i18n');
+const { SECURITY_LEVELS } = require('./crypto');
 
 const LEVEL_IDS = ['standard', 'alta', 'massima'];
-const ITERATIONS = { standard: 250000, alta: 600000, massima: 1200000 };
+// Iterazioni PBKDF2 dei vault di formato 2 creati dalla CLI 2.x (solo per "vault info").
+const LEGACY_ITERATIONS = { standard: 250000, alta: 600000, massima: 1200000 };
 const ALIASES = {
   standard: 'standard',
   alta: 'alta', high: 'alta',
@@ -25,13 +23,18 @@ const ALIASES = {
 
 const DEFAULT_LEVEL = 'standard';
 
+function argon2Summary(argon2) {
+  return t('security.argon2Format', { mib: Math.round(argon2.memorySize / 1024), passes: argon2.iterations });
+}
+
 function buildLevel(id) {
+  const argon2 = { ...SECURITY_LEVELS[id] };
   return {
     id,
     label: t(`security.${id}.label`),
     description: t(`security.${id}.description`),
-    iterations: ITERATIONS[id],
-    keyLength: 256,
+    argon2,
+    summary: argon2Summary(argon2),
   };
 }
 
@@ -49,11 +52,23 @@ function getLevel(idOrLabel) {
   return buildLevel(id);
 }
 
-// Dato un numero di iterazioni salvato in un vecchio .vault, prova a capire
+// Dato un numero di iterazioni PBKDF2 salvato in un vecchio .vault, prova a capire
 // a quale livello corrisponde (solo per scopi informativi in "vault info").
 function levelFromIterations(iterations) {
-  const id = LEVEL_IDS.find((levelId) => ITERATIONS[levelId] === iterations);
-  return id ? buildLevel(id).label : t('security.customLevel', { iterations });
+  const value = Number(iterations || 250000);
+  const id = LEVEL_IDS.find((levelId) => LEGACY_ITERATIONS[levelId] === value);
+  return id ? buildLevel(id).label : t('security.customLevel', { iterations: localeNumber(value) });
 }
 
-module.exports = { DEFAULT_LEVEL, listLevels, getLevel, levelFromIterations };
+/** Testo dell'algoritmo per qualsiasi vault con password (metadati da crypto.vaultMeta). */
+function algorithmText(meta) {
+  if (meta.formatVersion === 3) return t('action.algorithmFormatV3', { kdf: argon2Summary(meta.argon2) });
+  return t('action.algorithmFormat', { bits: meta.keyLength || 256, iterations: localeNumber(Number(meta.iterations || 250000)) });
+}
+
+function levelLabel(meta) {
+  if (meta.formatVersion === 3) return getLevel(meta.securityLevel).label;
+  return levelFromIterations(meta.iterations);
+}
+
+module.exports = { DEFAULT_LEVEL, listLevels, getLevel, levelFromIterations, algorithmText, levelLabel, argon2Summary };

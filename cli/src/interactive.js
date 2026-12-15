@@ -12,21 +12,23 @@ const { t, localeDate } = i18n;
 async function interactiveCreate() {
   const file = await ui.ask(t('interactive.askFileToEncrypt'));
   if (!file) return;
-  const maxOpens = await actions.askMaxOpens();
-  const expiresAt = await actions.askExpiry();
-  const level = await actions.askSecurityLevel();
-  const generatePdf = await ui.confirm(t('interactive.confirmPdf'), true);
+  const mode = await actions.askVaultMode();
+  const opts = { file, mode };
+  if (mode === 'password') {
+    opts.maxOpens = await actions.askMaxOpens();
+    opts.expiresAt = await actions.askExpiry();
+    opts.securityLevelId = (await actions.askSecurityLevel()).id;
+    opts.generatePdf = await ui.confirm(t('interactive.confirmPdf'), true);
+  } else if (mode === 'post-quantum') {
+    opts.publicKey = await ui.ask(t('interactive.askPublicKey'));
+    if (!opts.publicKey) return;
+  }
 
   try {
-    const { outPath, pdfPath, bytesLength } = await actions.createVaultAction({
-      file,
-      maxOpens,
-      expiresAt,
-      securityLevelId: level.id,
-      generatePdf,
-    });
-    ui.success(t('action.vaultCreated', { path: outPath, bytes: bytesLength, level: level.label }));
-    if (pdfPath) ui.success(t('action.pdfGenerated', { path: pdfPath }));
+    const result = await actions.createVaultAction(opts);
+    ui.success(t('action.vaultCreated', { path: result.outPath, bytes: result.bytesLength, level: result.label }));
+    if (result.recapPath) ui.success(t('action.recapSaved', { path: result.recapPath }));
+    if (result.pdfPath) ui.success(t('action.pdfGenerated', { path: result.pdfPath }));
   } catch (err) {
     ui.error(err.message);
   }

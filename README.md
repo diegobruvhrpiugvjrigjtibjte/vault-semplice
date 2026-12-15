@@ -16,11 +16,11 @@
 **Vault Semplice** turns any file into a `.vault` that only opens with your password or your private key. This repository has the code that creates and opens those files: read it, run it, test it, use it.
 
 <p align="center">
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.3.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.3.0"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip"><img src="https://img.shields.io/badge/CLI-2.1.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 2.1.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.4.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.4.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.4.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-3.0.0.zip"><img src="https://img.shields.io/badge/CLI-3.0.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 3.0.0"></a>
 </p>
 
 <p align="center"><img src="assets/terminal.svg" alt="Creating and opening a vault from the terminal" width="100%"></p>
@@ -32,9 +32,9 @@
 <td align="center" width="33%"><img src="assets/icons/security.svg" width="56" alt=""><br><b>Tamper-evident</b><br><sub>Edit the name, the expiry or one byte: it no longer opens.</sub></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="assets/icons/pq.svg" width="56" alt=""><br><b>Post-quantum</b><br><sub>ML-KEM-768 vaults for a public key.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/pq.svg" width="56" alt=""><br><b>Post-quantum</b><br><sub>ML-KEM-1024 + X25519 vaults for a public key.</sub></td>
 <td align="center" width="33%"><img src="assets/icons/cli.svg" width="56" alt=""><br><b>From the terminal</b><br><sub>Archives, search, integrity checks, EN and IT.</sub></td>
-<td align="center" width="33%"><img src="assets/icons/docs.svg" width="56" alt=""><br><b>Documented format</b><br><sub>Every field explained, 36 tests.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/docs.svg" width="56" alt=""><br><b>Documented format</b><br><sub>Every byte explained, 52 tests.</sub></td>
 </tr>
 </table>
 
@@ -79,16 +79,16 @@ edited: Wrong password or modified file
 
 | System | Download |
 |---|---|
-| Android | [APK 1.3.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.3.0-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-Windows-ARM64-setup.exe) |
-| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-macos-apple-silicon.tar.gz) |
-| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-macos-intel.tar.gz) |
-| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-2.2.0-linux-arm64.tar.gz) |
-| Command line (Node.js 18+) | [CLI 2.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-2.1.0.zip) |
+| Android | [APK 1.4.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.4.0-Android.apk) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-Windows-ARM64-setup.exe) |
+| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-macos-apple-silicon.tar.gz) |
+| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-macos-intel.tar.gz) |
+| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-linux-arm64.tar.gz) |
+| Command line (Node.js 20+) | [CLI 3.0.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-3.0.0.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
-The programs are the same as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop apps are version 2.2.0, in English and Italian, and work offline without an account. On Windows the installer takes a few seconds, needs no administrator rights and can be removed from Settings > Apps. On macOS, extract the archive and double-click `INSTALLA-macOS.command`; on Linux, extract it and run `./install.sh`. The installers are not signed yet, so Windows and macOS may show a warning: the [apps guide](https://documentation.vaultsemplice.com/?guide=apps) and the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explain it.
+The programs are the same as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop apps are version 3.0.0, in English and Italian, and work offline without an account. On Windows the installer takes a few seconds, needs no administrator rights and can be removed from Settings > Apps. On macOS, extract the archive and double-click `INSTALLA-macOS.command`; on Linux, extract it and run `./install.sh`. The installers are not signed yet, so Windows and macOS may show a warning: the [apps guide](https://documentation.vaultsemplice.com/?guide=apps) and the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explain it.
 
 ## Command line
 
@@ -144,32 +144,29 @@ The complete guide, in Italian, is in [cli/README.md](cli/README.md).
 
 ## Library
 
-`core/vault.mjs` has no dependencies and works in browsers and in Node.js.
+`core/vault-engine.mjs` is the format 3 engine: the same file runs on vaultsemplice.com, in the CLI and in the macOS/Linux app, and the Windows and Android apps are ports of it. It works in browsers and in Node.js 20+.
 
 ```js
-import { encryptVault, decryptVault } from './core/vault.mjs';
+import { encryptPasswordVault, decryptPasswordVault } from './core/vault-engine.mjs';
 
 const bytes = new TextEncoder().encode('Only for you.');
-const vaultText = await encryptVault(bytes, { name: 'note.txt', type: 'text/plain' }, 'a long password');
+const vaultText = await encryptPasswordVault(bytes, { name: 'note.txt', type: 'text/plain' }, 'a long password', { level: 'alta' });
 
-const { bytes: plain, vault } = await decryptVault(vaultText, 'a long password');
-console.log(vault.fileName, new TextDecoder().decode(plain)); // note.txt Only for you.
+const { bytes: plain, meta } = await decryptPasswordVault(vaultText, 'a long password');
+console.log(meta.fileName, new TextDecoder().decode(plain)); // note.txt Only for you.
 ```
 
-`core/post-quantum.mjs` encrypts for a public key. Anyone with the public key can create the vault, and only the private key opens it.
+Post-quantum vaults are made for a public key. Anyone with the public key can create the vault; only the private key file and its password open it. The private key never leaves the engine unprotected.
 
 ```js
-import { generateKeyPair, protectPrivateKey, unlockPrivateKey, encryptPostQuantum, decryptPostQuantum } from './core/post-quantum.mjs';
+import { createKeyFiles, encryptForPublicKey, openPostQuantum } from './core/vault-engine.mjs';
 
-const { publicKey, secretKey, keyId } = await generateKeyPair();
-const privateFile = await protectPrivateKey(secretKey, publicKey, keyId, 'password of the key'); // save this one
-
-const pqVault = await encryptPostQuantum(bytes, { fileName: 'note.txt' }, publicKey, keyId);
-const key = await unlockPrivateKey(privateFile, 'password of the key');
-const { bytes: opened } = await decryptPostQuantum(pqVault, key.secretKey, key.keyId);
+const keys = await createKeyFiles('password of the key');   // keys.publicKeyText (.vspub), keys.privateKeyText (.vspriv)
+const pqVault = await encryptForPublicKey(bytes, { fileName: 'note.txt' }, keys.publicKeyText);
+const { bytes: opened } = await openPostQuantum(pqVault, keys.privateKeyText, 'password of the key');
 ```
 
-`decryptPostQuantum` clears the private key bytes it receives from memory: call `unlockPrivateKey` again before opening another vault.
+`openAny(bytes, { password, privateKeyText, recapText, recapPassword })` opens any kind of vault, old formats included. `core/vault.mjs` and `core/post-quantum.mjs` are the version 2 code, kept as a reference.
 
 ## How a vault is made
 
@@ -183,29 +180,28 @@ With a post-quantum vault there is no shared password:
 
 | | Password vault | Post-quantum vault |
 |---|---|---|
-| Content | AES-GCM, 256 bit (128 and 192 also supported) | AES-256-GCM |
-| Key | PBKDF2-SHA-256, 250,000 iterations by default | ML-KEM-768 and HKDF-SHA-256 |
+| Content | AES-256-GCM | AES-256-GCM |
+| Key | Argon2id, 64 MiB, 3, 6 or 10 passes (standard, alta, massima) | ML-KEM-1024 + X25519 and HKDF-SHA-512 |
 | Private key protection | none needed | Argon2id (64 MiB, 3 passes) and AES-256-GCM |
-| Metadata | authenticated since version 2 | authenticated |
+| Metadata | authenticated (the header is the AAD) | authenticated (the header is the AAD) |
 
-Every field is described in [docs/FORMAT.md](docs/FORMAT.md).
+Every byte is described in [docs/FORMAT-3.md](docs/FORMAT-3.md); the version 2 format is in [docs/FORMAT.md](docs/FORMAT.md).
 
 ## Compatibility
 
-Password vaults:
+Since 3.0 every app writes format 3 and reads every older format:
 
-| Vault made with | CLI and this library | vaultsemplice.com |
-|---|---|---|
-| the website | opens | opens |
-| the CLI, `standard` level (250,000 iterations) | opens | opens |
-| the CLI, `high` (600,000) or `maximum` (1,200,000) | opens | **does not open yet** |
+| Vault made with | Website | CLI 3.0 | Windows / macOS / Linux 3.0 | Android 1.4 |
+|---|---|---|---|---|
+| any app, format 3 (Argon2id, ML-KEM-1024 + X25519, Core Lock 2) | opens | opens | opens | opens |
+| older versions (PBKDF2, ML-KEM-768, Core Lock 1) | opens | opens | opens | opens |
 
-Post-quantum vaults open on the website and with this library, not with the CLI.
+Apps older than 3.0 cannot open format 3 files. For someone still on an older app, choose "Compatible with older apps" (`--compat` in the CLI): it writes a version 2 vault. The samples in `tests/vectors` are opened by every app.
 
 ## Limits
 
 - **A forgotten password cannot be recovered.** There is no copy of it.
-- **A short password can be guessed.** Anyone with the file can try passwords offline. Use a long one, and the `high` level for sensitive files you open with the CLI.
+- **A short password can be guessed.** Anyone with the file can try passwords offline. Use a long one, and the `massima` level for sensitive files.
 - **Expiry and opening limits are checks made by the program.** They are protected against editing, but whoever knows the password can decrypt the file with other code. The number of openings already used is not authenticated.
 - **File name, type and size are visible** without the password or the private key. Rename the file first if the name says too much.
 - **Version 1 vaults** do not authenticate their metadata. New vaults are version 2.
@@ -219,20 +215,22 @@ npm install --prefix cli
 npm test
 ```
 
-36 tests cover wrong passwords, changed bytes, edited metadata, truncated files, absurd sizes, old formats, and vaults created by the CLI and opened by the library and the other way round.
+52 tests cover wrong passwords, changed bytes, edited metadata, truncated files, absurd sizes, old formats, and vaults created by the CLI and opened by the library and the other way round.
 
 ## What is in this repository
 
 ```text
-core/vault.mjs            password vaults, the generation code of the website
-core/post-quantum.mjs     ML-KEM-768 vaults and key files, the post-quantum engine of the website
-cli/                      the "vault" command, version 2.1
-docs/FORMAT.md            the .vault format, field by field
+core/vault-engine.mjs     the format 3 engine shared by every app (password, post-quantum, Core Lock)
+core/vault.mjs            version 2 password vaults (reference)
+core/post-quantum.mjs     version 2 ML-KEM-768 vaults (reference)
+cli/                      the "vault" command, version 3.0
+docs/FORMAT-3.md          the format 3 specification, byte by byte
+docs/FORMAT.md            the version 2 format
 examples/                 a program to start from
-tests/                    tests and sample vaults
+tests/                    tests, sample vaults and the cross-app samples in tests/vectors
 ```
 
-The website interface, accounts, backups and the Core Lock mode are not part of this repository.
+The website interface, accounts and backups are not part of this repository.
 
 ## Screenshots
 

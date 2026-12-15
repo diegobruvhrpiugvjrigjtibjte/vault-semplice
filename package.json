@@ -1,8 +1,8 @@
 {
   "name": "vault-semplice-core",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Open-source cryptographic core of Vault Semplice: .vault file generation, post-quantum vaults and command line.",
+  "description": "Open-source cryptographic core of Vault Semplice: the format 3 engine shared by every app (password vaults, hybrid post-quantum vaults, Core Lock) and the command line.",
   "type": "module",
   "license": "AGPL-3.0-only",
   "homepage": "https://vaultsemplice.com",
@@ -14,6 +14,8 @@
     "node": ">=20"
   },
   "exports": {
+    ".": "./core/vault-engine.mjs",
+    "./engine": "./core/vault-engine.mjs",
     "./vault": "./core/vault.mjs",
     "./post-quantum": "./core/post-quantum.mjs"
   },
@@ -22,7 +24,8 @@
     "example": "node examples/quick-start.mjs"
   },
   "dependencies": {
-    "@noble/post-quantum": "^0.5.2",
+    "@noble/curves": "^2.0.1",
+    "@noble/post-quantum": "^0.5.4",
     "hash-wasm": "^4.12.0"
   }
 }

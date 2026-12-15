@@ -17,8 +17,8 @@ function fmtDate(iso) {
 }
 
 /**
- * @param {object} vault - oggetto vault appena creato (da crypto.encryptVault)
- * @param {object} meta - { vaultPath, securityLevelLabel }
+ * @param {object} vault - metadati del vault appena creato (da crypto.vaultMeta)
+ * @param {object} meta - { vaultPath, securityLevelLabel, algorithm }
  * @param {string} outPath - dove salvare il PDF
  */
 function generateRecapPdf(vault, meta, outPath) {
@@ -51,7 +51,7 @@ function generateRecapPdf(vault, meta, outPath) {
         vault.maxOpens && vault.maxOpens > 0 ? `${vault.maxOpens}` : t('pdf.maxOpensUnlimited')
       );
       row(t('pdf.securityLevel'), meta.securityLevelLabel || 'Standard');
-      row(t('pdf.algorithm'), t('pdf.algorithmFormat', { bits: vault.keyLength || 256, iterations: vault.iterations }));
+      row(t('pdf.algorithm'), meta.algorithm || '');
 
       doc.moveDown(0.5);
       doc.strokeColor('#D3D1C7').lineWidth(1).moveTo(56, doc.y).lineTo(539, doc.y).stroke();

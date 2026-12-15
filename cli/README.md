@@ -1,4 +1,31 @@
-# Vault CLI 2.1 — Explorer & Archive Edition
+# Vault CLI 3.0 — Explorer & Archive Edition
+
+## Novità v3.0: formato 3, stesso motore del sito
+
+La CLI usa ora lo stesso motore di cifratura del sito e delle app (`src/engine.cjs`,
+generato da `src/engine/vault-engine.mjs` del sito con `npm run build:cli-engine`).
+
+- **Vault con password, formato 3**: AES-256-GCM con chiave derivata da **Argon2id**
+  (64 MiB di memoria, 3/6/10 passaggi per standard/alta/massima). Tutti i metadati
+  (nome, scadenza, aperture massime, livello) sono autenticati: modificarne uno
+  rende il file non apribile.
+- **Apre tutti i formati**: formato 3, formato 2 e 1 di sito, CLI, app Windows,
+  desktop e Android (rispettando le iterazioni PBKDF2 scritte nel file: prima i vault
+  "alta" e "massima" della CLI 2.x non si aprivano sul sito), vecchi vault di testo,
+  vault **post-quantum** VSVLT2PQ (ML-KEM-768) e VSVLT3PQ (ML-KEM-1024 + X25519),
+  **Core Lock** 1 e 2.
+- **Post-quantum ibrido**: `vault keygen` crea una coppia di chiavi ML-KEM-1024 +
+  X25519; `vault create file --public-key chiave.vspub` cifra per quella chiave;
+  la chiave privata `.vspriv` è protetta da password (Argon2id).
+- **Core Lock 2**: `vault create file --core-lock` crea da 50 a 1000 strati scelti a
+  caso; il documento di recupero `.vsrecap` è cifrato con una password, quindi non
+  contiene più chiavi leggibili.
+- `--compat` crea un vault di formato 2 (PBKDF2 250.000 iterazioni), apribile anche
+  con le app installate prima del formato 3.
+- `vault open` non scrive più fuori dalla cartella corrente se il nome di file
+  dentro un vault ricevuto contiene percorsi (`../`).
+- Le app precedenti al formato 3 rispondono "file non riconosciuto" ai vault nuovi:
+  vanno aggiornate, oppure si crea il vault con `--compat`.
 
 ## Novità v2.1
 
@@ -46,11 +73,9 @@ I vault singolo-file v1 restano apribili con `vault open`. I nuovi archivi v2
 usano compressione GZIP prima della cifratura, salvano hash individuali e
 bloccano percorsi di estrazione non sicuri.
 
-CLI da terminale per Secure Vault, compatibile con i file `.vault`
-creati dalla versione web/Tauri (stesso algoritmo: PBKDF2 + AES-GCM 256 bit,
-con livello di sicurezza scelto dall'utente). Un file creato sul sito si apre
-da terminale e viceversa (per ora il sito apre i vault della CLI solo al livello
-standard: con `alta` e `massima` si aprono con la CLI).
+CLI da terminale per Vault Semplice, compatibile con i file `.vault` creati dal
+sito e dalle app (stesso motore, stesso formato). Un file creato sul sito si apre
+da terminale e viceversa.
 
 ## Novità di questa versione
 
@@ -61,8 +86,8 @@ standard: con `alta` e `massima` si aprono con la CLI).
 - **Aperture massime configurabili**: illimitate, 1, 2, 3, 4 o un numero
   personalizzato.
 - **Scadenza** del vault (nessuna, 1/7/30 giorni o data personalizzata).
-- **Livelli di sicurezza** selezionabili: Standard, Alta, Massima (cambia le
-  iterazioni PBKDF2). Ogni vault salva il proprio livello, quindi resta
+- **Livelli di sicurezza** selezionabili: Standard, Alta, Massima (cambia i
+  passaggi di Argon2id). Ogni vault salva il proprio livello, quindi resta
   apribile anche se in futuro i default cambiano.
 - **PDF di riepilogo** generabile alla fine della creazione di un vault (mai
   con la password dentro, per sicurezza).
@@ -124,11 +149,14 @@ semplicemente in modalità gratuita.
 vault security-levels
 ```
 
-| Livello  | Iterazioni PBKDF2 | Note                                   |
-|----------|-------------------|-----------------------------------------|
-| standard | 250.000           | Veloce, uso quotidiano                  |
-| alta     | 600.000           | Consigliato per dati sensibili          |
-| massima  | 1.200.000         | Massima resistenza a forza bruta, lento |
+| Livello  | Argon2id                  | Note                                         |
+|----------|---------------------------|----------------------------------------------|
+| standard | 64 MiB, 3 passaggi        | Uso quotidiano                               |
+| alta     | 64 MiB, 6 passaggi        | Doppio lavoro per ogni tentativo             |
+| massima  | 64 MiB, 10 passaggi       | Il più lento da aprire, massima resistenza   |
+
+La memoria resta a 64 MiB in tutti i livelli, così anche un telefono apre i vault
+di qualsiasi livello.
 
 ```bash
 vault create documento.pdf --security alta
@@ -148,9 +176,21 @@ vault create documento.pdf --security massima --pdf   # + PDF di riepilogo
 # Vedi i metadati di un .vault senza decifrarlo
 vault info segreto.vault
 
-# Decifra e ripristina il file originale
+# Decifra e ripristina il file originale (riconosce da solo il tipo di vault)
 vault open segreto.vault
 vault open segreto.vault -o /percorso/output.pdf -p "MiaPassword123!"
+
+# Vault compatibile con le app precedenti al formato 3
+vault create documento.pdf --compat
+
+# Post-quantum (ML-KEM-1024 + X25519)
+vault keygen -o mia-chiave                    # mia-chiave.vspub + mia-chiave.vspriv
+vault create documento.pdf --public-key mia-chiave.vspub
+vault open documento.pdf.vault --private-key mia-chiave.vspriv
+
+# Core Lock 2 (documento di recupero protetto da password)
+vault create documento.pdf --core-lock         # + documento.pdf-core-lock.vsrecap
+vault open documento.pdf.vault --recap documento.pdf-core-lock.vsrecap
 ```
 
 Se non passi `-p`, la password viene chiesta a terminale in modo nascosto
