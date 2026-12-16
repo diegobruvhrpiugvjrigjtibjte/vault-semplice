@@ -2,12 +2,12 @@
 const path = require('node:path');
 const ui = require('./ui');
 const actions = require('./actions');
-const r2 = require('./r2');
+const qr = require('./qr');
 const arc = require('./archive');
 const advanced = require('./advanced');
 const { promptPassword } = require('./prompt');
 const i18n = require('./i18n');
-const { t, localeDate } = i18n;
+const { t } = i18n;
 
 async function interactiveCreate() {
   const file = await ui.ask(t('interactive.askFileToEncrypt'));
@@ -29,6 +29,7 @@ async function interactiveCreate() {
     ui.success(t('action.vaultCreated', { path: result.outPath, bytes: result.bytesLength, level: result.label }));
     if (result.recapPath) ui.success(t('action.recapSaved', { path: result.recapPath }));
     if (result.pdfPath) ui.success(t('action.pdfGenerated', { path: result.pdfPath }));
+    ui.info(t('qr.tip'));
   } catch (err) {
     ui.error(err.message);
   }
@@ -56,35 +57,15 @@ async function interactiveInfo() {
   }
 }
 
-async function interactiveCloud() {
-  const action = await ui.selectMenu(t('interactive.cloudTitle'), [
-    { label: t('interactive.cloudPush'), value: 'push' },
-    { label: t('interactive.cloudPull'), value: 'pull' },
-    { label: t('interactive.cloudLs'), value: 'ls' },
-    { label: t('interactive.cloudRm'), value: 'rm' },
+async function interactiveQr() {
+  const action = await ui.selectMenu(t('interactive.qrTitle'), [
+    { label: t('interactive.qrCreate'), value: 'create' },
+    { label: t('interactive.qrOpen'), value: 'open' },
     { label: t('menu.back'), value: 'back' },
   ]);
   try {
-    if (action === 'push') {
-      const localFile = await ui.ask(t('interactive.askLocalFileUpload'));
-      const key = await ui.ask(t('interactive.askRemoteKeyOptional'));
-      const res = await r2.pushFile(localFile, key || path.basename(localFile));
-      ui.success(t('interactive.uploadedToR2', { key: res.key, bytes: res.size }));
-    } else if (action === 'pull') {
-      const remoteKey = await ui.ask(t('interactive.askRemoteKeyDownload'));
-      const output = await ui.ask(t('interactive.askOutputPathOptional'));
-      const res = await r2.pullFile(remoteKey, output || path.basename(remoteKey));
-      ui.success(t('interactive.downloadedFromR2', { path: res.path, bytes: res.size }));
-    } else if (action === 'ls') {
-      const prefix = await ui.ask(t('interactive.askPrefixOptional'));
-      const files = await r2.listFiles(prefix || '');
-      if (!files.length) console.log(t('interactive.noFilesFound'));
-      files.forEach((f) => console.log(`${f.key}\t${f.size} byte\t${localeDate(f.modified)}`));
-    } else if (action === 'rm') {
-      const remoteKey = await ui.ask(t('interactive.askRemoteKeyDelete'));
-      await r2.deleteFile(remoteKey);
-      ui.success(t('interactive.deletedFromR2', { key: remoteKey }));
-    }
+    if (action === 'create') await qr.createQr({});
+    else if (action === 'open') await qr.openQr(null, {});
   } catch (err) {
     ui.error(err.message);
   }
@@ -286,7 +267,7 @@ async function runInteractiveMenu(ctx) {
       { label: t('interactive.menuInfo'), value: 'info' },
       { label: t('interactive.menuExplorer'), value: 'explorer', hint: t('interactive.menuExplorerHint') },
       { label: t('interactive.menuTools'), value: 'tools', hint: t('interactive.menuToolsHint') },
-      { label: t('interactive.menuCloud'), value: 'cloud', hint: t('interactive.menuCloudHint') },
+      { label: t('interactive.menuQr'), value: 'qr', hint: t('interactive.menuQrHint') },
       { label: t('interactive.menuDoctor'), value: 'doctor' },
       { label: t('interactive.menuLang'), value: 'lang' },
       { label: t('interactive.menuExit'), value: 'exit' },
@@ -298,7 +279,7 @@ async function runInteractiveMenu(ctx) {
     else if (choice === 'info') await interactiveInfo();
     else if (choice === 'explorer') await interactiveExplorer();
     else if (choice === 'tools') await interactiveTools();
-    else if (choice === 'cloud') await interactiveCloud();
+    else if (choice === 'qr') await interactiveQr();
     else if (choice === 'doctor') await ctx.doctor();
     else if (choice === 'lang') await interactiveLanguage();
     else if (choice === 'exit') {

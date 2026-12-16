@@ -1,6 +1,6 @@
 {
   "name": "vault-semplice-core",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "description": "Open-source cryptographic core of Vault Semplice: the format 4 engine shared by every app (password vaults, hybrid post-quantum vaults, Core Lock) and the command line.",
   "type": "module",
@@ -17,7 +17,8 @@
     ".": "./core/vault-engine.mjs",
     "./engine": "./core/vault-engine.mjs",
     "./vault": "./core/vault.mjs",
-    "./post-quantum": "./core/post-quantum.mjs"
+    "./post-quantum": "./core/post-quantum.mjs",
+    "./vault-qr": "./core/vault-qr.mjs"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
@@ -26,6 +27,7 @@
   "dependencies": {
     "@noble/curves": "^2.0.1",
     "@noble/post-quantum": "^0.5.4",
-    "hash-wasm": "^4.12.0"
+    "hash-wasm": "^4.12.0",
+    "qrcode-generator": "^2.0.4"
   }
 }

@@ -1,4 +1,19 @@
-# Vault CLI 4.0 — Explorer & Archive Edition
+# Vault CLI 4.1 — Explorer & Archive Edition
+
+## Novità v4.1: Vault QR
+
+- **`vault qr create`**: mette un link, un testo breve o una rete Wi-Fi dentro un
+  normale QR code, cifrato con una password (Argon2id 64 MiB e AES-256-GCM, come i
+  vault con password). Il QR code viene disegnato nel terminale e si può salvare
+  come SVG, PNG o file `.vaultqr`.
+- **`vault qr open`**: apre un Vault QR dal suo link, dal codice o da un file
+  `.vaultqr`. Gli stessi codici si aprono nel sito, nelle app desktop e nell'app
+  Android (che si apre da sola quando inquadri il QR code).
+- Tolto il comando per caricare e scaricare file da un bucket cloud: non serviva e
+  si portava dietro una dipendenza grande. Le credenziali salvate da versioni
+  vecchie restano nel file di configurazione ma non vengono più usate né mostrate.
+- L'estrazione degli archivi non segue più collegamenti simbolici o junction nella
+  cartella di destinazione (correzione di sicurezza).
 
 ## Novità v4.0: formato 4, niente di leggibile nei file
 
@@ -142,7 +157,8 @@ ufficiale (`https://nodejs.org`) e si fermano, invece di andare in errore.
 
 Lanciando `vault` senza argomenti (o `vault start`) parte il menu principale
 con un banner grande e un menu a scelta numerica: Crea un nuovo vault, Apri
-un vault, Info su un vault, Cloud R2, Diagnostica sistema, Account, Esci.
+un vault, Info su un vault, Vault Explorer, Sicurezza e strumenti, Vault QR,
+Diagnostica sistema, Lingua, Esci.
 
 La creazione guidata (opzione 1) chiede in sequenza: file da cifrare,
 password, numero massimo di aperture, scadenza, livello di sicurezza e se
@@ -216,76 +232,32 @@ vault open documento.pdf.vault --recap documento.pdf-core-lock.vsrecap
 Se non passi `-p`, la password viene chiesta a terminale in modo nascosto
 (mascherata con `*`), non finisce mai negli history/log della shell.
 
-## Comandi per Cloudflare R2
+## Vault QR
 
-Il comando scarica/carica file **direttamente dal tuo bucket R2** usando
-l'API S3-compatibile di Cloudflare (nessun tool esterno necessario, tutto
-integrato nel CLI).
-
-### 1. Configura le credenziali
-
-Crea le API key R2 dalla dashboard Cloudflare: **R2 → Manage R2 API Tokens →
-Create API Token** (permessi Object Read & Write sul bucket che ti serve).
-
-Poi esporta le variabili d'ambiente (o mettile in un file `.env` e caricale
-con `export $(cat .env | xargs)`, oppure con `dotenv-cli`):
+Un Vault QR è un normale QR code con dentro un link, un testo breve o una rete
+Wi-Fi cifrati con una password. Chiunque può inquadrarlo; solo chi conosce la
+password vede cosa contiene. Formato: `VAULT-QR.md` nel motore di Vault Semplice.
 
 ```bash
-export R2_ACCOUNT_ID="il-tuo-account-id-cloudflare"
-export R2_ACCESS_KEY_ID="xxxxxxxxxxxxxxxx"
-export R2_SECRET_ACCESS_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-export R2_BUCKET="nome-del-bucket"
+# Crea (chiede cosa proteggere e la password, senza mostrarla)
+vault qr create
+
+# Oppure tutto da riga di comando
+vault qr create --link "https://esempio.it/documento" --png qr.png --svg qr.svg
+vault qr create --text "Il codice del cancello è 4815"
+vault qr create --wifi "Casa Rossi" --wifi-password "password-della-rete" --file casa.vaultqr
+
+# Apri: link, codice VQR1... o file .vaultqr
+vault qr open casa.vaultqr
+vault qr open "https://vaultsemplice.com/qr#VQR1...."
+vault qr open casa.vaultqr --json
 ```
 
-`R2_ACCOUNT_ID` lo trovi nell'URL della dashboard Cloudflare o nella sezione
-R2 (è lo stesso account ID usato per l'endpoint
-`https://<account_id>.r2.cloudflarestorage.com`).
-
-### 2. Comandi disponibili
-
-```bash
-# Carica un file (es. un .vault già cifrato) sul bucket
-vault r2 push segreto.vault
-vault r2 push segreto.vault cartella/segreto.vault   # con un percorso/chiave remota custom
-
-# Scarica un file dal bucket
-vault r2 pull cartella/segreto.vault
-vault r2 pull cartella/segreto.vault -o /tmp/segreto.vault
-
-# Elenca i file nel bucket (opzionalmente filtrati per prefisso)
-vault r2 ls
-vault r2 ls cartella/
-
-# Elimina un file dal bucket
-vault r2 rm cartella/segreto.vault
-```
-
-### Flusso tipico: cifra in locale → carica su R2 → scarica altrove
-
-```bash
-vault create report.pdf -p "Password123!"          # crea report.pdf.vault
-vault r2 push report.pdf.vault backup/report.vault   # carica cifrato su R2
-
-# --- su un'altra macchina ---
-vault r2 pull backup/report.vault -o report.vault    # scarica
-vault open report.vault -p "Password123!"             # decifra in locale
-```
-
-Il file viaggia e resta su R2 **sempre cifrato**: chi ha accesso al bucket
-senza la password non può leggerne il contenuto.
-
-## Alternative da riga di comando per R2 (senza questo CLI)
-
-Se in futuro ti serve scaricare file da R2 senza questo tool, altre opzioni
-compatibili S3 sono:
-
-```bash
-# Con AWS CLI configurato sull'endpoint R2
-aws s3 cp s3://<bucket>/<chiave> ./locale --endpoint-url https://<account_id>.r2.cloudflarestorage.com
-
-# Con rclone (dopo aver configurato un remote "r2" nel file rclone.conf)
-rclone copy r2:<bucket>/<chiave> ./locale
-
-# Con Wrangler (CLI ufficiale Cloudflare)
-wrangler r2 object get <bucket>/<chiave> --file ./locale
-```
+- Il QR code contiene `https://vaultsemplice.com/qr#VQR1.<dati>`: la parte dopo
+  `#` non viene mai mandata a nessun server. Su Android con Vault Semplice installata
+  la fotocamera apre direttamente l'app.
+- Contenuto fino a 500 byte; password di almeno 10 caratteri. Chi fotografa il QR
+  code può provare password per tutto il tempo che vuole: usa una frase lunga e
+  dalla a parte, non insieme al QR code.
+- Un link viene mostrato con il nome del sito e l'indirizzo completo, senza
+  aprirlo: la password dice chi può leggerlo, non se il sito è sicuro.

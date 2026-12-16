@@ -108,16 +108,50 @@ function safeOutput(root, name) {
   const base = path.resolve(root);
   const output = path.resolve(base, normalizeName(name));
   if (output !== base && !output.startsWith(`${base}${path.sep}`)) throw new Error(t('archive.unsafeExtractPath'));
+  if (process.platform === 'win32' && /[:<>"|?*\u0000-\u001f]/.test(path.relative(base, output))) throw new Error(t('archive.unsafeExtractPath'));
   return output;
+}
+
+/**
+ * Crea le cartelle del percorso una alla volta senza mai seguire un collegamento simbolico o una
+ * junction: se nella cartella di destinazione c'è un collegamento, l'estrazione si ferma invece di
+ * scrivere fuori. realRoot = percorso reale della cartella di destinazione.
+ */
+function ensureDirNoFollow(realRoot, relativeDir) {
+  let current = realRoot;
+  for (const part of relativeDir.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    let st = null;
+    try { st = fs.lstatSync(current); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (!st) { fs.mkdirSync(current); continue; }
+    if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(t('archive.unsafeExtractPath'));
+  }
+  // seconda difesa: il percorso reale della cartella deve restare dentro la destinazione
+  const real = fs.realpathSync.native(current);
+  if (real !== realRoot && !real.startsWith(`${realRoot}${path.sep}`)) throw new Error(t('archive.unsafeExtractPath'));
+  return real;
+}
+
+/** Scrive il file senza seguire un collegamento già presente al suo posto. */
+function writeNoFollow(file, data) {
+  let st = null;
+  try { st = fs.lstatSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (st && (st.isSymbolicLink() || !st.isFile())) throw new Error(t('archive.unsafeExtractPath'));
+  const { O_WRONLY, O_CREAT, O_TRUNC, O_NOFOLLOW = 0 } = fs.constants;
+  const fd = fs.openSync(file, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0o644);
+  try { fs.writeSync(fd, data); } finally { fs.closeSync(fd); }
 }
 
 function extractEntries(archive, outputDir, filter = '') {
   const query = filter.toLowerCase();
   const selected = archive.entries.filter((e) => !query || e.name.toLowerCase().includes(query));
+  const base = path.resolve(outputDir);
+  fs.mkdirSync(base, { recursive: true });
+  const realRoot = fs.realpathSync.native(base);
   for (const entry of selected) {
-    const output = safeOutput(outputDir, entry.name);
-    fs.mkdirSync(path.dirname(output), { recursive: true });
-    fs.writeFileSync(output, Buffer.from(entry.data, 'base64'));
+    const output = safeOutput(base, entry.name);
+    const dir = ensureDirNoFollow(realRoot, path.relative(base, path.dirname(output)));
+    writeNoFollow(path.join(dir, path.basename(output)), Buffer.from(entry.data, 'base64'));
   }
   return selected;
 }

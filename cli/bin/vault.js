@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execSync } = require('node:child_process');
 const { Command } = require('commander');
-const r2 = require('../src/r2');
+const qr = require('../src/qr');
 const ui = require('../src/ui');
 const actions = require('../src/actions');
 const { listLevels, getLevel } = require('../src/security');
@@ -33,22 +33,8 @@ function loadConfig() {
   return {};
 }
 
-function saveConfig(config) {
-  if (!fs.existsSync(CONFIG_DIR)) fs.mkdirSync(CONFIG_DIR, { recursive: true });
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
-}
+const config = loadConfig();
 
-// Carica la config una volta e propaga le credenziali R2 come env vars.
-let config = loadConfig();
-function applyR2Env() {
-  if (config.r2) {
-    process.env.R2_ACCOUNT_ID = config.r2.accountId;
-    process.env.R2_ACCESS_KEY_ID = config.r2.accessKeyId;
-    process.env.R2_SECRET_ACCESS_KEY = config.r2.secretAccessKey;
-    process.env.R2_BUCKET = config.r2.bucket;
-  }
-}
-applyR2Env();
 
 /* ---------------- Node.js version check ---------------- */
 
@@ -121,9 +107,6 @@ function runDoctor() {
       path: CONFIG_FILE,
       state: fs.existsSync(CONFIG_FILE) ? t('doctor.configPresent') : t('doctor.configMissing'),
     }));
-
-    if (config.r2) ui.success(t('doctor.r2Configured'));
-    else ui.warn(t('doctor.r2NotConfigured'));
 
     ui.info(t('doctor.account'));
 
@@ -229,6 +212,7 @@ program
       ui.success(t('action.vaultCreated', { path: result.outPath, bytes: result.bytesLength, level: result.label }));
       if (result.recapPath) ui.success(t('action.recapSaved', { path: result.recapPath }));
       if (result.pdfPath) ui.success(t('action.pdfGenerated', { path: result.pdfPath }));
+      ui.info(t('qr.tip'));
     } catch (err) {
       ui.error(err.message);
       process.exit(1);
@@ -348,25 +332,9 @@ program
   .command('config')
   .description(t('desc.config'))
   .action(() => {
-    console.log(JSON.stringify(loadConfig(), null, 2));
-  });
-
-program
-  .command('cloud')
-  .description(t('desc.cloud'))
-  .option('--account <id>', 'Cloudflare Account ID')
-  .option('--key <id>', 'Access Key ID')
-  .option('--secret <key>', 'Secret Access Key')
-  .option('--bucket <n>', 'Bucket Name')
-  .action((opts) => {
-    config.r2 = config.r2 || {};
-    if (opts.account) config.r2.accountId = opts.account;
-    if (opts.key) config.r2.accessKeyId = opts.key;
-    if (opts.secret) config.r2.secretAccessKey = opts.secret;
-    if (opts.bucket) config.r2.bucket = opts.bucket;
-    saveConfig(config);
-    applyR2Env();
-    ui.success(t('cloud.updated'));
+    // The cloud commands were removed in 4.1.0: credentials saved by older versions (key "r2") are not printed.
+    const { r2: _removedR2, ...shown } = loadConfig();
+    console.log(JSON.stringify(shown, null, 2));
   });
 
 program
@@ -379,61 +347,41 @@ program
     console.log(t('status.account'));
   });
 
-/* ---------------- Cloudflare R2 ---------------- */
-const r2Cmd = program.command('r2').description(t('desc.r2'));
+/* ---------------- Vault QR ---------------- */
 registerAdvancedCommands(program, ui);
-const { localeDate } = i18n;
 
-r2Cmd
-  .command('push <localFile> [remoteKey]')
-  .description(t('desc.r2Push'))
-  .action(async (localFile, remoteKey) => {
+const qrCmd = program.command('qr').description(t('desc.qr'));
+
+qrCmd
+  .command('create')
+  .description(t('desc.qrCreate'))
+  .option('--link <url>', t('opt.qrLink'))
+  .option('--text <text>', t('opt.qrText'))
+  .option('--wifi <name>', t('opt.qrWifi'))
+  .option('--wifi-password <password>', t('opt.qrWifiPassword'))
+  .option('--security <type>', t('opt.qrSecurity'))
+  .option('-p, --password <password>', t('opt.qrPassword'))
+  .option('--svg <file.svg>', t('opt.qrSvg'))
+  .option('--png <file.png>', t('opt.qrPng'))
+  .option('--file <file.vaultqr>', t('opt.qrFile'))
+  .option('--no-terminal', t('opt.qrNoTerminal'))
+  .action(async (opts) => {
     try {
-      const key = remoteKey || path.basename(localFile);
-      const res = await r2.pushFile(localFile, key);
-      ui.success(t('interactive.uploadedToR2', { key: res.key, bytes: res.size }));
+      await qr.createQr(opts);
     } catch (err) {
       ui.error(err.message);
       process.exit(1);
     }
   });
 
-r2Cmd
-  .command('pull <remoteKey>')
-  .description(t('desc.r2Pull'))
-  .option('-o, --output <path>', t('opt.r2PullOutput'))
-  .action(async (remoteKey, opts) => {
+qrCmd
+  .command('open [input]')
+  .description(t('desc.qrOpen'))
+  .option('-p, --password <password>', t('opt.qrPassword'))
+  .option('--json', t('opt.qrJson'))
+  .action(async (input, opts) => {
     try {
-      const outPath = opts.output || path.basename(remoteKey);
-      const res = await r2.pullFile(remoteKey, outPath);
-      ui.success(t('interactive.downloadedFromR2', { path: res.path, bytes: res.size }));
-    } catch (err) {
-      ui.error(err.message);
-      process.exit(1);
-    }
-  });
-
-r2Cmd
-  .command('ls [prefix]')
-  .description(t('desc.r2Ls'))
-  .action(async (prefix) => {
-    try {
-      const files = await r2.listFiles(prefix || '');
-      if (!files.length) { console.log(t('interactive.noFilesFound')); return; }
-      files.forEach((f) => console.log(`${f.key}\t${f.size} byte\t${localeDate(f.modified)}`));
-    } catch (err) {
-      ui.error(err.message);
-      process.exit(1);
-    }
-  });
-
-r2Cmd
-  .command('rm <remoteKey>')
-  .description(t('desc.r2Rm'))
-  .action(async (remoteKey) => {
-    try {
-      await r2.deleteFile(remoteKey);
-      ui.success(t('interactive.deletedFromR2', { key: remoteKey }));
+      await qr.openQr(input, opts);
     } catch (err) {
       ui.error(err.message);
       process.exit(1);
