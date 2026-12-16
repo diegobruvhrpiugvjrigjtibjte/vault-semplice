@@ -1,13 +1,13 @@
-// Creates and opens a password vault and a post-quantum vault with the format 3 engine. Run: npm run example
+// Creates and opens a password vault and a post-quantum vault with the format 4 engine. Run: npm run example
 import { encryptPasswordVault, decryptPasswordVault, createKeyFiles, encryptForPublicKey, openPostQuantum } from '../core/vault-engine.mjs';
 
 const secret = new TextEncoder().encode('Only for you.');
 const text = (bytes) => new TextDecoder().decode(bytes);
 
 // 1. Password vault (Argon2id; level standard, alta or massima)
-const vaultText = await encryptPasswordVault(secret, { name: 'note.txt', type: 'text/plain' }, 'a long password of yours', { level: 'standard' });
-const opened = await decryptPasswordVault(vaultText, 'a long password of yours');
-console.log(`password vault     ${vaultText.length} characters -> "${text(opened.bytes)}"`);
+const vault = await encryptPasswordVault(secret, { name: 'note.txt', type: 'text/plain' }, 'a long password of yours', { level: 'standard' });
+const opened = await decryptPasswordVault(vault, 'a long password of yours');
+console.log(`password vault     ${vault.length} bytes -> "${text(opened.bytes)}"`);
 
 // 2. Post-quantum vault (ML-KEM-1024 + X25519): anyone with the public key can encrypt,
 //    only the private key file and its password open it

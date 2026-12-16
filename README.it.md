@@ -16,11 +16,11 @@
 **Vault Semplice** trasforma qualsiasi file in un `.vault` che si apre solo con la tua password o la tua chiave privata. In questo repository c’è il codice che crea e apre quei file: leggilo, eseguilo, provalo, usalo.
 
 <p align="center">
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.4.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.4.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.4.0"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-3.0.0.zip"><img src="https://img.shields.io/badge/CLI-3.0.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 3.0.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.5.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.5.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.5.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.0.0.zip"><img src="https://img.shields.io/badge/CLI-4.0.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.0.0"></a>
 </p>
 
 <p align="center"><img src="assets/terminal.svg" alt="Creare e aprire un vault dal terminale" width="100%"></p>
@@ -79,13 +79,13 @@ edited: Wrong password or modified file
 
 | Sistema | Scarica |
 |---|---|
-| Android | [APK 1.4.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.4.0-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-Windows-ARM64-setup.exe) |
-| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-macos-apple-silicon.tar.gz) |
-| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-macos-intel.tar.gz) |
-| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-3.0.0-linux-arm64.tar.gz) |
-| Riga di comando (Node.js 20+) | [CLI 3.0.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-3.0.0.zip) |
+| Android | [APK 1.5.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.5.0-Android.apk) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-Windows-ARM64-setup.exe) |
+| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-macos-apple-silicon.tar.gz) |
+| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-macos-intel.tar.gz) |
+| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.0.0-linux-arm64.tar.gz) |
+| Riga di comando (Node.js 20+) | [CLI 4.0.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.0.0.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
 Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/download). Per controllare un file confronta il suo SHA-256 con [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). Le app desktop sono alla versione 3.0.0, in inglese e italiano, e funzionano offline senza account. Su Windows l'installatore impiega pochi secondi, non chiede permessi di amministratore e si rimuove da Impostazioni > App. Su macOS estrai l'archivio e fai doppio clic su `INSTALLA-macOS.command`; su Linux estrailo e avvia `./install.sh`. Gli installatori non sono ancora firmati, quindi Windows e macOS possono mostrare un avviso: lo spiegano la [guida alle app](https://documentation.vaultsemplice.com/?guide=apps) e la [guida Windows](https://documentation.vaultsemplice.com/?guide=windows-security).
@@ -116,7 +116,7 @@ La password viene chiesta sullo schermo e resta nascosta. Con `vault` senza argo
 |---|---|
 | `vault create <file>` | cifra un file; opzioni `--security`, `--expires`, `--max-opens`, `--pdf` |
 | `vault open <vault>` | decifra e ripristina il file |
-| `vault info <vault>` | mostra i metadati senza password |
+| `vault info <vault>` | mostra il formato; nome e altri dati di un vault del formato 4 si vedono solo aprendolo |
 | `vault folder <cartella>` · `vault pack <file…>` | un solo vault compresso con più file |
 | `vault list` · `tree` · `search` · `stats` | guarda dentro senza estrarre |
 | `vault extract <vault>` | estrae i file e rifiuta i percorsi che escono dalla cartella scelta |
@@ -132,15 +132,15 @@ La guida completa è in [cli/README.md](cli/README.md).
 
 ## Libreria
 
-`core/vault-engine.mjs` è il motore del formato 3: lo stesso file gira su vaultsemplice.com, nella CLI e nell'app macOS/Linux, e le app Windows e Android ne sono la traduzione. Funziona nei browser e in Node.js 20+.
+`core/vault-engine.mjs` è il motore del formato 4: lo stesso file gira su vaultsemplice.com, nella CLI e nell'app macOS/Linux, e le app Windows e Android ne sono la traduzione. Funziona nei browser e in Node.js 20+.
 
 ```js
 import { encryptPasswordVault, decryptPasswordVault } from './core/vault-engine.mjs';
 
 const bytes = new TextEncoder().encode('Solo per te.');
-const vaultText = await encryptPasswordVault(bytes, { name: 'nota.txt', type: 'text/plain' }, 'una password lunga', { level: 'alta' });
+const vault = await encryptPasswordVault(bytes, { name: 'nota.txt', type: 'text/plain' }, 'una password lunga', { level: 'alta' });
 
-const { bytes: plain, meta } = await decryptPasswordVault(vaultText, 'una password lunga');
+const { bytes: plain, meta } = await decryptPasswordVault(vault, 'una password lunga');
 console.log(meta.fileName, new TextDecoder().decode(plain)); // nota.txt Solo per te.
 ```
 
@@ -160,7 +160,7 @@ const { bytes: aperto } = await openPostQuantum(pqVault, keys.privateKeyText, 'p
 
 <p align="center"><img src="assets/diagram-password.it.svg" alt="Schema" width="100%"></p>
 
-Nome, scadenza e limite di aperture restano leggibili nel file, ma sono legati alla cifratura. Se qualcuno li modifica, il vault non si apre più.
+Dal formato 4 nome, tipo, dimensione, date e limite di aperture sono cifrati insieme al file: senza la password il file mostra solo le impostazioni di Argon2id. Il contenuto viene allungato, così dalla dimensione del file non si risale a quella esatta dell'originale. Se qualcuno cambia anche un solo byte, il vault non si apre più.
 
 Con un vault post-quantistico non c'è una password in comune:
 
@@ -171,27 +171,28 @@ Con un vault post-quantistico non c'è una password in comune:
 | Contenuto | AES-256-GCM | AES-256-GCM |
 | Chiave | Argon2id, 64 MiB, 3, 6 o 10 passaggi (standard, alta, massima) | ML-KEM-1024 + X25519 e HKDF-SHA-512 |
 | Protezione della chiave privata | non serve | Argon2id (64 MiB, 3 passaggi) e AES-256-GCM |
-| Metadati | autenticati (l'intestazione è la AAD) | autenticati (l'intestazione è la AAD) |
+| Metadati | cifrati insieme al file | cifrati insieme al file |
 
-Ogni campo è descritto in [docs/FORMAT.md](docs/FORMAT.md) (in inglese).
+Ogni byte è descritto in [docs/FORMAT-4.md](docs/FORMAT-4.md) (in inglese); il formato 3 è in [docs/FORMAT-3.md](docs/FORMAT-3.md) e la versione 2 in [docs/FORMAT.md](docs/FORMAT.md).
 
 ## Compatibilità
 
-Dalla 3.0 tutte le app scrivono il formato 3 e leggono tutti i formati precedenti:
+Dalla 4.0 tutte le app scrivono il formato 4 e leggono tutti i formati precedenti:
 
-| Vault creato con | Sito | CLI 3.0 | Windows / macOS / Linux 3.0 | Android 1.4 |
+| Vault creato con | Sito | CLI 4.0 | Windows / macOS / Linux 4.0 | Android 1.5 |
 |---|---|---|---|---|
-| qualsiasi app, formato 3 (Argon2id, ML-KEM-1024 + X25519, Core Lock 2) | si apre | si apre | si apre | si apre |
+| qualsiasi app, formato 4 (niente di leggibile, Core Lock 3) | si apre | si apre | si apre | si apre |
+| formato 3 (Argon2id, ML-KEM-1024 + X25519, Core Lock 2) | si apre | si apre | si apre | si apre |
 | versioni precedenti (PBKDF2, ML-KEM-768, Core Lock 1) | si apre | si apre | si apre | si apre |
 
-Le app precedenti alla 3.0 non aprono i file del formato 3. Per chi usa ancora un'app vecchia scegli "Compatibile con le app precedenti" (`--compat` nella CLI): scrive un vault di versione 2. I file campione in `tests/vectors` vengono aperti da tutte le app.
+Le app precedenti alla 4.0 (Android 1.5) non aprono i file del formato 4. Per chi usa ancora un'app vecchia scegli "Compatibile con le app precedenti" (`--compat` nella CLI): scrive un vault di versione 2. I file campione in `tests/vectors` vengono aperti da tutte le app.
 
 ## Limiti
 
 - **Una password dimenticata non si recupera.** Non ne esiste una copia.
 - **Una password corta si può indovinare.** Chi ha il file può provare password senza essere collegato. Usane una lunga, e il livello `alta` per i file sensibili che apri con la CLI.
-- **Scadenza e limite di aperture sono controlli fatti dal programma.** Sono protetti dalle modifiche, ma chi conosce la password può decifrare il file con altro codice. Il numero di aperture già usate non è autenticato.
-- **Nome, tipo e dimensione del file si vedono** anche senza password o chiave privata. Se il nome dice troppo, rinomina prima il file.
+- **Scadenza e limite di aperture sono controlli fatti dal programma.** Sono protetti dalle modifiche, ma chi conosce la password può decifrare il file con altro codice. Le aperture di un vault del formato 4 le conta ogni app sul proprio dispositivo.
+- **Il nome del file .vault lo scegli tu.** Il formato 4 nasconde il nome originale dentro il file, ma l'app propone il nome originale anche per il file .vault: cambialo se dice troppo. I file del formato 3 o precedenti mostrano ancora nome, tipo e dimensione.
 - **I vault versione 1** non autenticano i metadati. Quelli nuovi sono versione 2.
 - **`vault secure-delete`** sovrascrive il file, ma un SSD può conservarne copie vecchie.
 
@@ -203,16 +204,17 @@ npm install --prefix cli
 npm test
 ```
 
-52 test provano password sbagliate, byte cambiati, metadati modificati, file troncati, dimensioni assurde, formati vecchi, e vault creati dalla CLI e aperti dalla libreria e viceversa.
+65 test provano password sbagliate, byte cambiati, metadati modificati, file troncati, dimensioni assurde, formati vecchi, e vault creati dalla CLI e aperti dalla libreria e viceversa.
 
 ## Cosa c'è in questo repository
 
 ```text
-core/vault-engine.mjs     il motore del formato 3 comune a tutte le app (password, post-quantum, Core Lock)
+core/vault-engine.mjs     il motore del formato 4 comune a tutte le app (password, post-quantum, Core Lock)
 core/vault.mjs            vault con password della versione 2 (riferimento)
 core/post-quantum.mjs     vault ML-KEM-768 della versione 2 (riferimento)
-cli/                      il comando "vault", versione 3.0
-docs/FORMAT-3.md          la specifica del formato 3, byte per byte
+cli/                      il comando "vault", versione 4.0
+docs/FORMAT-4.md          la specifica del formato 4, byte per byte
+docs/FORMAT-3.md          la specifica del formato 3
 docs/FORMAT.md            il formato della versione 2
 examples/                 un programma da cui partire
 tests/                    test, vault di esempio e i campioni comuni a tutte le app in tests/vectors

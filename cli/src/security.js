@@ -62,12 +62,12 @@ function levelFromIterations(iterations) {
 
 /** Testo dell'algoritmo per qualsiasi vault con password (metadati da crypto.vaultMeta). */
 function algorithmText(meta) {
-  if (meta.formatVersion === 3) return t('action.algorithmFormatV3', { kdf: argon2Summary(meta.argon2) });
+  if (meta.formatVersion >= 3) return t('action.algorithmFormatV3', { kdf: argon2Summary(meta.argon2) });
   return t('action.algorithmFormat', { bits: meta.keyLength || 256, iterations: localeNumber(Number(meta.iterations || 250000)) });
 }
 
 function levelLabel(meta) {
-  if (meta.formatVersion === 3) return getLevel(meta.securityLevel).label;
+  if (meta.formatVersion >= 3) return getLevel(meta.securityLevel).label;
   return levelFromIterations(meta.iterations);
 }
 

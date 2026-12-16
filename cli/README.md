@@ -1,4 +1,24 @@
-# Vault CLI 3.0 — Explorer & Archive Edition
+# Vault CLI 4.0 — Explorer & Archive Edition
+
+## Novità v4.0: formato 4, niente di leggibile nei file
+
+- **Vault con password, formato 4 (VSVLT4PW)**: nome, tipo, dimensione, date di
+  creazione e scadenza, aperture massime e livello sono **dentro la cifratura**.
+  Chi ha solo il file vede il tipo di vault e il costo di Argon2id, nient'altro.
+  Il contenuto è riempito fino alla misura Padmé (al massimo circa +12%), così
+  nemmeno la dimensione esatta è leggibile.
+- **Post-quantum formato 4 (VSVLT4PQ)**: anche il destinatario (l'impronta della
+  chiave) è cifrato. Una chiave sbagliata viene riconosciuta quando la sua capsula
+  non si apre.
+- **Core Lock 3**: il contenitore mostra solo un identificativo casuale; il
+  documento di recupero è un blocco cifrato senza nome del file, data o numero di
+  strati leggibili.
+- Il limite di aperture dei vault formato 4 si conta su questo computer
+  (`~/.vault-semplice/open-counts.json`): il file non viene mai riscritto.
+- `vault info` su un file formato 4 mostra il formato e "metadati cifrati".
+- **Apre tutti i formati precedenti**: formato 3, 2 e 1, VSVLT2PQ/VSVLT3PQ,
+  Core Lock 1 e 2. Le app uscite prima del formato 4 non aprono i file nuovi: vanno
+  aggiornate, oppure si crea il vault con `--compat` (formato 2).
 
 ## Novità v3.0: formato 3, stesso motore del sito
 

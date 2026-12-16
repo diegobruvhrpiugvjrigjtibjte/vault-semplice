@@ -5,6 +5,12 @@ import { createRequire } from 'node:module';
 import { encryptVault, decryptVault, AAD_FIELDS } from '../core/vault.mjs';
 import { decryptPasswordVault } from '../core/vault-engine.mjs';
 
+import os from 'node:os';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// The CLI counts openings of format 4 vaults in VAULT_SEMPLICE_HOME: keep the tests away from the real one.
+process.env.VAULT_SEMPLICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-interop-'));
 const require = createRequire(import.meta.url);
 const cli = require('../cli/src/crypto.js');
 const password = 'Correct-Horse-Battery-2026!';
@@ -13,27 +19,31 @@ const file = { name: 'prova.txt', type: 'text/plain' };
 
 test('core to CLI, default level', async () => {
   const text = await encryptVault(bytes, file, password);
-  assert.deepEqual(new Uint8Array(await cli.decryptVault(JSON.parse(text), password)), bytes);
+  assert.deepEqual(new Uint8Array((await cli.decryptVault(text, password)).bytes), bytes);
 });
 
-// Since 3.0 the CLI writes format 3 (Argon2id); the engine opens it, and the compat option still writes version 2.
+// Since 4.0 the CLI writes format 4 (binary, metadata sealed); the engine opens it, and the compat option still writes version 2.
 for (const level of ['standard', 'alta', 'massima']) {
-  test(`CLI to engine, format 3, ${level} level`, async () => {
-    const vault = await cli.encryptVault(bytes, file.name, file.type, password, { securityLevel: level });
-    assert.equal(vault.version, 3);
-    assert.deepEqual(new Uint8Array((await decryptPasswordVault(JSON.stringify(vault), password)).bytes), bytes);
+  test(`CLI to engine, format 4, ${level} level`, async () => {
+    const { data, meta } = await cli.encryptVault(bytes, file.name, file.type, password, { securityLevel: level });
+    assert.equal(meta.formatVersion, 4);
+    assert.equal(Buffer.from(data.subarray(0, 8)).toString('latin1'), 'VSVLT4PW');
+    assert.ok(!Buffer.from(data).toString('latin1').includes(file.name));
+    const opened = await decryptPasswordVault(new Uint8Array(data), password);
+    assert.deepEqual(new Uint8Array(opened.bytes), bytes);
+    assert.equal(opened.meta.fileName, file.name);
   });
 }
 
 test('CLI compat option writes version 2, which the version 2 core still opens', async () => {
-  const vault = await cli.encryptVault(bytes, file.name, file.type, password, { compat: true });
-  assert.equal(vault.version, 2);
-  assert.deepEqual((await decryptVault(JSON.stringify(vault), password)).bytes, bytes);
+  const { data } = await cli.encryptVault(bytes, file.name, file.type, password, { compat: true });
+  assert.equal(JSON.parse(data).version, 2);
+  assert.deepEqual((await decryptVault(data, password)).bytes, bytes);
 });
 
 test('core to CLI, custom iterations', async () => {
   const text = await encryptVault(bytes, file, password, { iterations: 600000 });
-  assert.deepEqual(new Uint8Array(await cli.decryptVault(JSON.parse(text), password)), bytes);
+  assert.deepEqual(new Uint8Array((await cli.decryptVault(text, password)).bytes), bytes);
 });
 
 test('wrong password is refused', async () => {

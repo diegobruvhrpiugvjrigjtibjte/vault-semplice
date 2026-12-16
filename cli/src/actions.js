@@ -150,14 +150,13 @@ async function createVaultAction(opts) {
   const password = opts.password || (await askNewPassword(t('action.setPassword')));
   if (!password) throw new Error(t('action.emptyPassword'));
   const level = getLevel(opts.securityLevelId || DEFAULT_LEVEL);
-  const vault = await vc.encryptVault(bytes, fileName, mimeType, password, {
+  const { data, meta } = await vc.encryptVault(bytes, fileName, mimeType, password, {
     expiresAt: opts.expiresAt || null,
     maxOpens: Number(opts.maxOpens) || 0,
     securityLevel: level.id,
     compat: Boolean(opts.compat),
   });
-  fs.writeFileSync(outPath, JSON.stringify(vault));
-  const meta = vc.vaultMeta(vault);
+  fs.writeFileSync(outPath, data);
 
   let pdfPath = null;
   if (opts.generatePdf) {
@@ -165,7 +164,7 @@ async function createVaultAction(opts) {
     await generateRecapPdf(meta, { vaultPath: outPath, securityLevelLabel: levelLabel(meta), algorithm: algorithmText(meta) }, pdfPath);
   }
 
-  return { mode, vault, meta, outPath, pdfPath, bytesLength: bytes.length, label: opts.compat ? t('action.compatLabel') : level.label };
+  return { mode, vault: data, meta, outPath, pdfPath, bytesLength: bytes.length, label: opts.compat ? t('action.compatLabel') : level.label };
 }
 
 /**
@@ -196,13 +195,14 @@ async function openVaultAction(opts) {
     const r = await vc.coreLockDecrypt(bytes, recapText, recapPassword, { onProgress: progressPrinter() });
     result = { bytes: r.bytes, fileName: r.fileName };
   } else if (kind === 'password' || kind === 'legacy-text') {
-    const text = bytes.toString('utf8');
-    const meta = vc.vaultMeta(text);
+    vc.vaultMeta(bytes); // file rovinato o non supportato: errore prima di chiedere la password
     const password = opts.password || (await promptPassword(t('action.password')));
-    const plain = await vc.decryptVault(text, password);
-    result = { bytes: plain, fileName: meta.fileName || (kind === 'legacy-text' ? 'testo.txt' : '') };
-    if (kind === 'password') {
-      // Solo openCount cambia dopo la creazione: non fa parte dei dati autenticati.
+    const r = await vc.decryptVault(bytes, password);
+    result = { bytes: r.bytes, fileName: r.meta.fileName || (kind === 'legacy-text' ? 'testo.txt' : '') };
+    if (kind === 'password' && r.version < 4) {
+      // Formati 1-3: solo openCount cambia dopo la creazione, non fa parte dei dati autenticati.
+      // Formato 4: le aperture si contano su questo computer, il file non cambia.
+      const text = bytes.toString('utf8');
       const vault = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
       vault.openCount = Number(vault.openCount || 0) + 1;
       fs.writeFileSync(vaultFile, JSON.stringify(vault));
@@ -220,7 +220,15 @@ function infoVaultAction(vaultFile) {
   const bytes = readRequired(vaultFile);
   const { kind, version } = vc.detect(bytes);
   if (kind === 'password' || kind === 'legacy-text') {
-    const meta = vc.vaultMeta(bytes.toString('utf8'));
+    const meta = vc.vaultMeta(bytes);
+    if (meta.sealed) {
+      return {
+        type: t('info.typePassword'),
+        format: 'VSVLT4PW',
+        algorithm: algorithmText(meta),
+        metadata: t('info.sealed'),
+      };
+    }
     return {
       type: t('info.typePassword'),
       format: meta.formatVersion,
@@ -237,6 +245,9 @@ function infoVaultAction(vaultFile) {
   }
   if (kind === 'post-quantum') {
     const info = vc.inspectPostQuantum(bytes);
+    if (info.version === 4) {
+      return { type: t('info.typePostQuantum'), format: 'VSVLT4PQ', algorithm: info.algorithm, metadata: t('info.sealedPq') };
+    }
     return {
       type: t('info.typePostQuantum'),
       format: `VSVLT${info.version}PQ`,
@@ -251,6 +262,9 @@ function infoVaultAction(vaultFile) {
   }
   if (kind === 'core-lock') {
     const h = vc.inspectCoreLock(bytes);
+    if (h.version === 3) {
+      return { type: t('info.typeCoreLock'), format: 'VSCORELK3', recoveryDocument: t('info.recapProtected'), metadata: t('info.sealedCoreLock') };
+    }
     return {
       type: t('info.typeCoreLock'),
       format: `VSCORELK${h.version}`,

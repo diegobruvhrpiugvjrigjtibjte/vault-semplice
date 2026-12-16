@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
-const { encryptVault, decryptVault, vaultMeta } = require('./crypto');
+const { encryptVault, decryptVault } = require('./crypto');
 const { promptPassword } = require('./prompt');
 const { t } = require('./i18n');
 
@@ -70,27 +70,27 @@ function decodeArchive(buffer) {
 
 async function readArchive(vaultFile, password, keyFile) {
   if (!fs.existsSync(vaultFile)) throw new Error(t('archive.notFound', { file: vaultFile }));
-  const vault = JSON.parse(fs.readFileSync(vaultFile, 'utf8'));
+  const data = fs.readFileSync(vaultFile);
   const secret = keyMaterial(password || await promptPassword(), keyFile);
-  return { vault, secret, archive: decodeArchive(await decryptVault(vault, secret)) };
+  const opened = await decryptVault(data, secret);
+  // "vault" = metadati dell'archivio (dentro la cifratura nel formato 4), riusati da writeArchive
+  return { vault: opened.meta, secret, archive: decodeArchive(opened.bytes) };
 }
 
 async function writeArchive(vaultFile, archive, secret, originalVault = null, options = {}) {
   const packed = encodeArchive(archive.entries, archive.metadata);
-  // Riscrivendo un archivio si passa sempre al formato 3, mantenendo livello, scadenza
-  // e numero massimo di aperture dell'originale (anche se era un formato 2).
-  const original = originalVault ? vaultMeta(originalVault) : {};
+  // Riscrivendo un archivio si passa sempre al formato 4, mantenendo livello, scadenza
+  // e numero massimo di aperture dell'originale (originalVault = metadati da readArchive).
+  const original = originalVault || {};
   const level = ['standard', 'alta', 'massima'].includes(original.securityLevel) ? original.securityLevel : undefined;
-  const vault = await encryptVault(packed, path.basename(vaultFile, '.vault'), 'application/x-vault-archive', secret, {
+  const { data } = await encryptVault(packed, path.basename(vaultFile, '.vault'), 'application/x-vault-archive', secret, {
     securityLevel: level,
     expiresAt: original.expiresAt,
     maxOpens: original.maxOpens,
     ...options,
   });
-  vault.archiveVersion = 2;
-  vault.entryCount = archive.entries.length;
-  fs.writeFileSync(vaultFile, JSON.stringify(vault));
-  return vault;
+  fs.writeFileSync(vaultFile, data);
+  return data;
 }
 
 async function createArchive(inputs, opts = {}) {

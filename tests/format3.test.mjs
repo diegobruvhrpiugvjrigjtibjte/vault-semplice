@@ -24,9 +24,9 @@ for (const entry of manifest.entries) {
   });
 }
 
-test('password vault v3: round trip, wrong password refused, metadata tied to the content', async () => {
+test('password vault v3 (still written by the compat path): round trip, wrong password refused, metadata tied to the content', async () => {
   const plain = new TextEncoder().encode('Only for you.');
-  const text = await E.encryptPasswordVault(plain, { name: 'note.txt', type: 'text/plain' }, 'a long password of yours', { level: 'standard' });
+  const text = await E.encryptPasswordVaultV3(plain, { name: 'note.txt', type: 'text/plain' }, 'a long password of yours', { level: 'standard' });
   const opened = await E.decryptPasswordVault(text, 'a long password of yours');
   assert.equal(new TextDecoder().decode(opened.bytes), 'Only for you.');
   await assert.rejects(E.decryptPasswordVault(text, 'wrong password'), (e) => e.code === 'auth');

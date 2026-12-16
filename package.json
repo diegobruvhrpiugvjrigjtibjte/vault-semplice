@@ -1,8 +1,8 @@
 {
   "name": "vault-semplice-core",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
-  "description": "Open-source cryptographic core of Vault Semplice: the format 3 engine shared by every app (password vaults, hybrid post-quantum vaults, Core Lock) and the command line.",
+  "description": "Open-source cryptographic core of Vault Semplice: the format 4 engine shared by every app (password vaults, hybrid post-quantum vaults, Core Lock) and the command line.",
   "type": "module",
   "license": "AGPL-3.0-only",
   "homepage": "https://vaultsemplice.com",

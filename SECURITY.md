@@ -14,4 +14,4 @@ Useful things to include: what an attacker could do, the steps or a small progra
 
 ## Known limits
 
-They are listed in the [README](README.md#limits): version 1 metadata, expiry and opening limits checked by the program, visible file names, offline guessing of weak passwords.
+They are listed in the [README](README.md#limits): version 1 metadata, expiry and opening limits checked by the program, visible details in files older than format 4, offline guessing of weak passwords.

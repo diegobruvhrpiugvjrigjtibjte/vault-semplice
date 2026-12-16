@@ -1,5 +1,5 @@
 {
-  "producer": "engine 3.0.0 + pre-format-3 site code",
+  "producer": "engine 4.0.0 (format 4 added) + pre-format-3 site code",
   "plaintextSha256": "2ade577dead44c6844b9b29c744031e687d99b3d7602004ed500553806ddb57b",
   "plaintextBase64": "VmF1bHQgU2VtcGxpY2UgZm9ybWF0byAzIC0gdmV0dG9yZSBkaSBwcm92YTogY2FmZsOoLCDmnbHkuqwsIPCflJAgInZpcmdvbGV0dGUiIFwgZmluZQo=",
   "entries": [
@@ -97,6 +97,52 @@
       "kind": "core-lock",
       "version": 2,
       "recap": "cl2.vsrecap",
+      "password": "Vettore-Prova-2026!"
+    },
+    {
+      "fileName": "vettore.txt",
+      "file": "pw-v4-standard.vault",
+      "kind": "password",
+      "version": 4,
+      "password": "Vettore-Prova-2026!"
+    },
+    {
+      "fileName": "vettore.txt",
+      "file": "pw-v4-massima.vault",
+      "kind": "password",
+      "version": 4,
+      "password": "Vettore-Prova-2026!"
+    },
+    {
+      "fileName": "vettore.txt",
+      "file": "pw-v4-nfd.vault",
+      "kind": "password",
+      "version": 4,
+      "password": "Città-Perché-Ünïcode-2026",
+      "note": "created with the NFD form, opened with the NFC form"
+    },
+    {
+      "fileName": "vettore.txt",
+      "file": "pw-v4-armored.vault",
+      "kind": "password",
+      "version": 4,
+      "password": "Vettore-Prova-2026!",
+      "note": "format 4 written as base64 text"
+    },
+    {
+      "fileName": "vettore.txt",
+      "file": "pq4.vault",
+      "kind": "post-quantum",
+      "version": 4,
+      "privateKey": "hyb.vspriv",
+      "password": "Vettore-Prova-2026!"
+    },
+    {
+      "fileName": "vettore.txt",
+      "file": "cl3.vault",
+      "kind": "core-lock",
+      "version": 3,
+      "recap": "cl3.vsrecap",
       "password": "Vettore-Prova-2026!"
     }
   ]

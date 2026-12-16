@@ -2392,6 +2392,8 @@ __export(vault_engine_exports, {
   MAX_PBKDF2_ITERATIONS: () => MAX_PBKDF2_ITERATIONS,
   PASSWORD_FORMAT_V2: () => PASSWORD_FORMAT_V2,
   PASSWORD_FORMAT_V3: () => PASSWORD_FORMAT_V3,
+  RECAP3_BEGIN: () => RECAP3_BEGIN,
+  RECAP3_END: () => RECAP3_END,
   SECURITY_LEVELS: () => SECURITY_LEVELS,
   V2_AAD_FIELDS: () => V2_AAD_FIELDS,
   VaultEngine: () => VaultEngine,
@@ -2400,13 +2402,17 @@ __export(vault_engine_exports, {
   buildV2Aad: () => buildV2Aad,
   coreLockDecrypt: () => coreLockDecrypt,
   coreLockEncrypt: () => coreLockEncrypt,
+  coreLockEncryptV2: () => coreLockEncryptV2,
   createKeyFiles: () => createKeyFiles,
+  dearmor: () => dearmor,
   decryptPasswordVault: () => decryptPasswordVault,
   decryptPostQuantum: () => decryptPostQuantum,
   detect: () => detect,
   encryptForPublicKey: () => encryptForPublicKey,
   encryptPasswordVault: () => encryptPasswordVault,
   encryptPasswordVaultV2: () => encryptPasswordVaultV2,
+  encryptPasswordVaultV3: () => encryptPasswordVaultV3,
+  encryptPasswordVaultWithMeta: () => encryptPasswordVaultWithMeta,
   encryptPostQuantum: () => encryptPostQuantum,
   exportPublicKey: () => exportPublicKey,
   extractJsonObject: () => extractJsonObject,
@@ -2418,10 +2424,12 @@ __export(vault_engine_exports, {
   inspectPrivateKey: () => inspectPrivateKey,
   isCoreLockVault: () => isCoreLockVault,
   isPostQuantumVault: () => isPostQuantumVault,
+  isSealedVault: () => isSealedVault,
   normalizeLevel: () => normalizeLevel,
   normalizePassword: () => normalizePassword,
   openAny: () => openAny,
   openPostQuantum: () => openPostQuantum,
+  padme: () => padme,
   parsePostQuantum: () => parsePostQuantum,
   parseRecapLines: () => parseRecapLines,
   protectPrivateKey: () => protectPrivateKey,
@@ -3595,7 +3603,7 @@ var x25519 = /* @__PURE__ */ (() => {
 
 // src/engine/vault-engine.mjs
 var import_hash_wasm = __toESM(require_index_umd(), 1);
-var ENGINE_VERSION = "3.0.0";
+var ENGINE_VERSION = "4.0.0";
 var te = new TextEncoder();
 var td = new TextDecoder("utf-8", { fatal: true });
 var wc = () => globalThis.crypto;
@@ -3772,7 +3780,235 @@ function normalizeExpiry(value) {
   if (Number.isNaN(d.getTime())) fail("expiry", "Invalid expiry date");
   return d.toISOString();
 }
+var PW4_MAGIC = "VSVLT4PW";
+var PQ4_MAGIC = "VSVLT4PQ";
+var CL3_MAGIC = "VSCORELK3";
+var RECAP3_MAGIC = "VSRECAP3";
+var RECAP3_BEGIN = "-----BEGIN VAULT SEMPLICE RECOVERY-----";
+var RECAP3_END = "-----END VAULT SEMPLICE RECOVERY-----";
+var HKDF_INFO_V4 = te.encode("Vault Semplice v4 ML-KEM-1024+X25519 wrapping key");
+var HKDF_INFO_CL3 = te.encode("Vault Semplice Core Lock 3 layer");
+var PW4_HEAD = 42;
+var KEM4 = 1568;
+var HYB_AAD = KEM4 + 32 + 32;
+var HYB_HEAD = HYB_AAD + 12 + 48 + 12;
+var RECAP3_HEAD = 58;
+var MAX_META = 16 * 1024;
+var MAGIC4 = [PW4_MAGIC, PQ4_MAGIC, CL3_MAGIC];
+var bitLength = (n) => {
+  let b = 0;
+  while (n >= 1) {
+    n = Math.floor(n / 2);
+    b += 1;
+  }
+  return b;
+};
+function padme(length) {
+  if (!Number.isSafeInteger(length) || length < 0) throw new RangeError("padme");
+  if (length < 2) return length;
+  const e = bitLength(length) - 1;
+  const lastBits = e - bitLength(e);
+  if (lastBits <= 0) return length;
+  const step = 2 ** lastBits;
+  return Math.ceil(length / step) * step;
+}
+function sealPayload(meta, bytes) {
+  const m = te.encode(JSON.stringify(meta));
+  if (m.length > MAX_META) fail("invalid", "Metadata too large");
+  const used = 4 + m.length + bytes.length;
+  const out = new Uint8Array(padme(used));
+  new DataView(out.buffer).setUint32(0, m.length, false);
+  out.set(m, 4);
+  out.set(bytes, 4 + m.length);
+  return out;
+}
+function unsealPayload(plain) {
+  if (plain.length < 4) fail("invalid", "Invalid vault");
+  const n = new DataView(plain.buffer, plain.byteOffset, plain.byteLength).getUint32(0, false);
+  if (n < 2 || n > MAX_META || 4 + n > plain.length) fail("invalid", "Invalid vault");
+  let meta;
+  try {
+    meta = JSON.parse(td.decode(plain.subarray(4, 4 + n)));
+  } catch {
+    fail("invalid", "Invalid vault");
+  }
+  if (!meta || typeof meta !== "object" || Array.isArray(meta) || !Number.isSafeInteger(meta.size) || meta.size < 0) fail("invalid", "Invalid vault");
+  const end = 4 + n + meta.size;
+  if (end > plain.length || padme(end) !== plain.length) fail("invalid", "Invalid vault");
+  for (let i = end; i < plain.length; i += 1) if (plain[i] !== 0) fail("invalid", "Invalid vault");
+  return { meta, bytes: plain.slice(4 + n, end) };
+}
+var u322 = (n) => {
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, n, false);
+  return b;
+};
+var readU32 = (u, o) => new DataView(u.buffer, u.byteOffset, u.byteLength).getUint32(o, false);
+var isSealedVault = (bytes) => {
+  const u = toBytes(bytes);
+  return MAGIC4.some((m) => u.length >= m.length && startsWith(u, m));
+};
+function dearmor(input) {
+  let s;
+  if (typeof input === "string") s = input;
+  else {
+    const u = toBytes(input);
+    if (u.length > 2 * MAX_FILE) return null;
+    const lead = String.fromCharCode(...u.subarray(0, Math.min(64, u.length))).replace(/^﻿|^\xEF\xBB\xBF/, "").trimStart();
+    if (!/^(VlNWTFQ0|VlNDT1JFTEsz)/.test(lead)) return null;
+    try {
+      s = td.decode(u);
+    } catch {
+      return null;
+    }
+  }
+  const clean2 = s.replace(/^﻿/, "").replace(/\s+/g, "");
+  if (!/^(VlNWTFQ0|VlNDT1JFTEsz)/.test(clean2) || !/^[A-Za-z0-9+/]*={0,2}$/.test(clean2)) return null;
+  let out;
+  try {
+    out = unb64(clean2, MAX_FILE + 4096);
+  } catch {
+    return null;
+  }
+  return isSealedVault(out) ? out : null;
+}
+function vaultBytes(input) {
+  if (typeof input === "string") return dearmor(input) || te.encode(input);
+  const u = toBytes(input);
+  if (isSealedVault(u)) return u;
+  return dearmor(u) || u;
+}
+function passwordMeta(bytes, file, options, securityLevel) {
+  return {
+    fileName: String(file?.name ?? file?.fileName ?? "file"),
+    mimeType: String(file?.type || file?.mimeType || "application/octet-stream"),
+    size: bytes.length,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    expiresAt: normalizeExpiry(options.expiresAt),
+    maxOpens: Math.max(0, Number.parseInt(options.maxOpens || 0, 10) || 0),
+    ownerUid: options.ownerUid ?? null,
+    id: options.id || uuid(),
+    securityLevel
+  };
+}
+async function encryptPasswordVaultWithMeta(bytes, file, password, options = {}) {
+  bytes = toBytes(bytes);
+  if (bytes.length > MAX_FILE) fail("tooLarge", "File too large");
+  const pw = normalizePassword(password);
+  if (!pw) fail("weakPassword", "Missing password");
+  const securityLevel = normalizeLevel(options.securityLevel);
+  const p = SECURITY_LEVELS[securityLevel];
+  const meta = passwordMeta(bytes, file, options, securityLevel);
+  const head = new Uint8Array(PW4_HEAD);
+  head.set(te.encode(PW4_MAGIC), 0);
+  head.set(u322(p.memorySize), 8);
+  head[12] = p.iterations;
+  head[13] = p.parallelism;
+  const salt = random(16);
+  const iv = random(12);
+  head.set(salt, 14);
+  head.set(iv, 30);
+  const key = await argon2AesKey(pw, salt, p);
+  const plain = sealPayload(meta, bytes);
+  try {
+    const ciphertext = await gcmEncrypt(key, iv, plain, head);
+    return { vault: concat(head, ciphertext), meta };
+  } finally {
+    wipe(plain);
+  }
+}
 async function encryptPasswordVault(bytes, file, password, options = {}) {
+  return (await encryptPasswordVaultWithMeta(bytes, file, password, options)).vault;
+}
+function readPasswordV4(u) {
+  if (u.length < PW4_HEAD + 16 + 4 || !startsWith(u, PW4_MAGIC)) fail("invalid", "Invalid vault");
+  const argon2 = checkArgon2({ memorySize: readU32(u, 8), iterations: u[12], parallelism: u[13] });
+  return { argon2, head: u.subarray(0, PW4_HEAD), salt: u.subarray(14, 30), iv: u.subarray(30, 42), ciphertext: u.subarray(PW4_HEAD) };
+}
+async function decryptPasswordV4(u, password, options) {
+  const v = readPasswordV4(u);
+  const key = await argon2AesKey(normalizePassword(password), v.salt, v.argon2);
+  let plain;
+  try {
+    plain = await gcmDecrypt(key, v.iv, v.ciphertext, v.head);
+  } catch {
+    fail("auth", "Wrong password or modified file");
+  }
+  try {
+    const { meta, bytes } = unsealPayload(plain);
+    const byId = options.usedOpensById && typeof options.usedOpensById === "object" ? Number(options.usedOpensById[meta.id] || 0) : 0;
+    try {
+      checkOpenLimits(meta, Math.max(Number(options.usedOpens) || 0, byId), options.now);
+    } catch (error) {
+      wipe(bytes);
+      throw error;
+    }
+    return { bytes, meta: { ...meta, openCount: 0 }, version: 4, kind: "password" };
+  } finally {
+    wipe(plain);
+  }
+}
+async function hybridSeal(plain, recipient, lead, info, writeLead) {
+  if (recipient.algorithm !== ALG_HYBRID) fail("badPublicKey", "Invalid public key");
+  const fileKey = random(32);
+  const fileNonce = random(12);
+  const wrapNonce = random(12);
+  const hkdfSalt = random(32);
+  let kemSecret;
+  let ecdhSecret;
+  let ephemeral;
+  let ikm;
+  try {
+    const kem = ml_kem1024.encapsulate(recipient.publicKey);
+    kemSecret = kem.sharedSecret;
+    ephemeral = x25519.utils.randomSecretKey();
+    const ephemeralPublic = x25519.getPublicKey(ephemeral);
+    ecdhSecret = x25519.getSharedSecret(ephemeral, recipient.x25519PublicKey);
+    if (ecdhSecret.every((b) => b === 0)) fail("badPublicKey", "Invalid public key");
+    const aad = concat(lead, kem.cipherText, ephemeralPublic, hkdfSalt);
+    ikm = hybridIkm(kemSecret, ecdhSecret, ephemeralPublic, recipient.x25519PublicKey, kem.cipherText);
+    const wrappedKey = await gcmEncrypt(await hkdfAesKey(ikm, hkdfSalt, info, "SHA-512"), wrapNonce, fileKey, aad);
+    const ciphertext = await gcmEncrypt(await aesKey(fileKey), fileNonce, plain, aad);
+    return concat(writeLead ? lead : new Uint8Array(0), kem.cipherText, ephemeralPublic, hkdfSalt, wrapNonce, wrappedKey, fileNonce, ciphertext);
+  } finally {
+    wipe(fileKey, kemSecret, ecdhSecret, ephemeral, ikm);
+  }
+}
+async function hybridOpen(u, offset, lead, key, info) {
+  if (key.algorithm !== ALG_HYBRID) fail("keyMismatch", "This private key is not the one the vault was made for");
+  if (u.length < offset + HYB_HEAD + 16) fail("invalid", "Invalid vault");
+  const kemCiphertext = u.subarray(offset, offset + KEM4);
+  const ephemeralPublic = u.subarray(offset + KEM4, offset + KEM4 + 32);
+  const hkdfSalt = u.subarray(offset + KEM4 + 32, offset + HYB_AAD);
+  const wrapNonce = u.subarray(offset + HYB_AAD, offset + HYB_AAD + 12);
+  const wrappedKey = u.subarray(offset + HYB_AAD + 12, offset + HYB_AAD + 60);
+  const fileNonce = u.subarray(offset + HYB_AAD + 60, offset + HYB_HEAD);
+  const ciphertext = u.subarray(offset + HYB_HEAD);
+  const aad = concat(lead, u.subarray(offset, offset + HYB_AAD));
+  let kemSecret;
+  let ecdhSecret;
+  let ikm;
+  let fileKey;
+  try {
+    kemSecret = ml_kem1024.decapsulate(kemCiphertext, key.secretKey);
+    ecdhSecret = x25519.getSharedSecret(key.x25519SecretKey, ephemeralPublic);
+    const x25519PublicKey = key.x25519PublicKey || x25519.getPublicKey(key.x25519SecretKey);
+    ikm = hybridIkm(kemSecret, ecdhSecret, ephemeralPublic, x25519PublicKey, kemCiphertext);
+    try {
+      fileKey = await gcmDecrypt(await hkdfAesKey(ikm, hkdfSalt, info, "SHA-512"), wrapNonce, wrappedKey, aad);
+    } catch {
+      fail("keyMismatch", "This private key is not the one the vault was made for");
+    }
+    try {
+      return await gcmDecrypt(await aesKey(fileKey), fileNonce, ciphertext, aad);
+    } catch {
+      fail("unlock", UNLOCK);
+    }
+  } finally {
+    wipe(kemSecret, ecdhSecret, ikm, fileKey);
+  }
+}
+async function encryptPasswordVaultV3(bytes, file, password, options = {}) {
   bytes = toBytes(bytes);
   if (bytes.length > MAX_FILE) fail("tooLarge", "File too large");
   const pw = normalizePassword(password);
@@ -3835,6 +4071,12 @@ async function encryptPasswordVaultV2(bytes, file, password, options = {}) {
   return JSON.stringify(vault);
 }
 function inspectPasswordVault(textOrBytes) {
+  const sealed = typeof textOrBytes === "string" ? dearmor(textOrBytes) : isSealedVault(textOrBytes) ? toBytes(textOrBytes) : dearmor(textOrBytes);
+  if (sealed) {
+    if (!startsWith(sealed, PW4_MAGIC)) fail("unsupported", "Not a password vault");
+    const v = readPasswordV4(sealed);
+    return { kind: "password", version: 4, sealed: true, vault: null, header: null, meta: null, argon2: v.argon2 };
+  }
   let vault;
   try {
     vault = parseJson(textOrBytes);
@@ -3865,6 +4107,7 @@ function inspectPasswordVault(textOrBytes) {
 }
 async function decryptPasswordVault(textOrBytes, password, options = {}) {
   const info = inspectPasswordVault(textOrBytes);
+  if (info.version === 4) return decryptPasswordV4(vaultBytes(textOrBytes), password, options);
   const { vault, meta } = info;
   if (info.kind === "password") checkOpenLimits(meta, options.usedOpens, options.now);
   if (info.version === 3) {
@@ -3900,6 +4143,8 @@ async function decryptPasswordVault(textOrBytes, password, options = {}) {
   fail("auth", "Wrong password or modified file");
 }
 function withOpenCount(textOrBytes, openCount) {
+  if (typeof textOrBytes !== "string" && isSealedVault(textOrBytes)) return toBytes(textOrBytes);
+  if (typeof textOrBytes === "string" && dearmor(textOrBytes)) return textOrBytes;
   const vault = parseJson(textOrBytes);
   vault.openCount = Math.max(0, Number(openCount) || 0);
   return JSON.stringify(vault);
@@ -4105,6 +4350,14 @@ async function encryptPostQuantum(bytes, metadata, recipient) {
       return writeContainer(PQ2_MAGIC, hb2, [kem2.cipherText, hkdfSalt, wrapNonce, wrappedKey2, fileNonce, encryptedFile2]);
     }
     if (recipient.algorithm !== ALG_HYBRID) fail("badPublicKey", "Invalid public key");
+    if (metadata?.__formatV3 !== true) {
+      const plain = sealPayload({ fileName, mimeType, size: bytes.length, createdAt: (/* @__PURE__ */ new Date()).toISOString() }, bytes);
+      try {
+        return await hybridSeal(plain, recipient, te.encode(PQ4_MAGIC), HKDF_INFO_V4, true);
+      } finally {
+        wipe(plain);
+      }
+    }
     const kem = ml_kem1024.encapsulate(recipient.publicKey);
     kemSecret = kem.sharedSecret;
     ephemeral = x25519.utils.randomSecretKey();
@@ -4124,7 +4377,7 @@ async function encryptPostQuantum(bytes, metadata, recipient) {
 }
 var isPostQuantumVault = (bytes) => {
   const u = toBytes(bytes);
-  return u.length >= 12 && (startsWith(u, PQ2_MAGIC) || startsWith(u, PQ3_MAGIC));
+  return u.length >= 12 && (startsWith(u, PQ2_MAGIC) || startsWith(u, PQ3_MAGIC) || startsWith(u, PQ4_MAGIC));
 };
 function parsePostQuantum(bytes) {
   const u = toBytes(bytes);
@@ -4158,10 +4411,26 @@ function parsePostQuantum(bytes) {
   return { version: v3 ? 3 : 2, header: h, headerBytes: u.subarray(12, 12 + n), ...parts };
 }
 function inspectPostQuantum(bytes) {
+  const u = toBytes(bytes);
+  if (startsWith(u, PQ4_MAGIC)) {
+    if (u.length < 8 + HYB_HEAD + 16 + 4) fail("invalid", "Invalid vault");
+    return { version: 4, mode: "post-quantum", algorithm: ALG_HYBRID, sealed: true, recipientKeyId: null, headerAuthentication: "sealed", fileName: null, mimeType: null, originalSize: null, createdAt: null };
+  }
   const { header, version } = parsePostQuantum(bytes);
   return { version, mode: header.mode, algorithm: header.algorithms.kem, recipientKeyId: header.recipientKeyId, headerAuthentication: header.headerAuthentication || "legacy-v2", fileName: header.fileName, mimeType: header.mimeType, originalSize: header.originalSize, createdAt: header.createdAt };
 }
 async function decryptPostQuantum(bytes, key) {
+  const u4 = toBytes(bytes);
+  if (startsWith(u4, PQ4_MAGIC)) {
+    inspectPostQuantum(u4);
+    const plain = await hybridOpen(u4, 8, u4.subarray(0, 8), key, HKDF_INFO_V4);
+    try {
+      const { meta, bytes: out } = unsealPayload(plain);
+      return { bytes: out, meta, version: 4 };
+    } finally {
+      wipe(plain);
+    }
+  }
   const p = parsePostQuantum(bytes);
   if (key.keyId && p.header.recipientKeyId !== key.keyId) fail("unlock", UNLOCK);
   let kemSecret;
@@ -4203,7 +4472,8 @@ async function decryptPostQuantum(bytes, key) {
 async function openPostQuantum(bytes, privateKeyText, password) {
   const vaultInfo = inspectPostQuantum(bytes);
   const keyInfo = inspectPrivateKey(privateKeyText);
-  if (vaultInfo.recipientKeyId !== keyInfo.keyId) fail("keyMismatch", "This private key is not the one the vault was made for");
+  const mismatch = vaultInfo.version === 4 ? keyInfo.algorithm !== ALG_HYBRID : vaultInfo.recipientKeyId !== keyInfo.keyId;
+  if (mismatch) fail("keyMismatch", "This private key is not the one the vault was made for");
   const key = await unlockPrivateKey(privateKeyText, password);
   try {
     return await decryptPostQuantum(bytes, key);
@@ -4282,7 +4552,7 @@ async function aesUnlayer(bytes, record, aad) {
     wipe(key);
   }
 }
-async function coreLockEncrypt(bytes, meta, recapPassword, options = {}) {
+async function coreLockEncryptV2(bytes, meta, recapPassword, options = {}) {
   bytes = toBytes(bytes);
   if (normalizePassword(recapPassword).length < 10) fail("weakPassword", "The recovery document password must be at least 10 characters");
   const layerCount = Number.isSafeInteger(options.layerCount) && options.layerCount >= 1 && options.layerCount <= 1e3 ? options.layerCount : 50 + randomInt(951);
@@ -4366,12 +4636,182 @@ async function coreLockEncrypt(bytes, meta, recapPassword, options = {}) {
     wipe(recapBytes);
   }
 }
+async function coreLockEncrypt(bytes, meta, recapPassword, options = {}) {
+  bytes = toBytes(bytes);
+  if (bytes.length > MAX_FILE) fail("tooLarge", "File too large");
+  if (normalizePassword(recapPassword).length < 10) fail("weakPassword", "The recovery document password must be at least 10 characters");
+  const layerCount = Number.isSafeInteger(options.layerCount) && options.layerCount >= 1 && options.layerCount <= 1e3 ? options.layerCount : 50 + randomInt(951);
+  const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+  const containerId = random(16);
+  const lead = concat(te.encode(CL3_MAGIC), containerId);
+  const fileMeta = {
+    fileName: String(meta?.fileName || "file"),
+    mimeType: String(meta?.mimeType || "application/octet-stream"),
+    size: bytes.length,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const plain = sealPayload(fileMeta, bytes);
+  const records = [];
+  let current;
+  try {
+    const master = await aesLayer(plain, lead);
+    current = master.ciphertext;
+    records.push({ index: 0, ...master.record });
+  } finally {
+    wipe(plain);
+  }
+  const every = Math.max(1, Math.floor(layerCount / 100));
+  for (let i = 1; i <= layerCount; i += 1) {
+    if (randomInt(2) === 0) {
+      const pair = await generateKeyPair(ALG_HYBRID);
+      try {
+        current = await hybridSeal(current, pair, lead, HKDF_INFO_CL3, false);
+        records.push({ index: i, algo: ALG_HYBRID, secretKey: b64(pair.secretKey), x25519SecretKey: b64(pair.x25519SecretKey), keyId: pair.keyId });
+      } finally {
+        wipe(pair.secretKey, pair.x25519SecretKey);
+      }
+    } else {
+      const layer = await aesLayer(current, lead);
+      current = layer.ciphertext;
+      records.push({ index: i, ...layer.record });
+    }
+    if (onProgress && (i % every === 0 || i === layerCount)) onProgress(Math.round(i / layerCount * 100));
+  }
+  const container = concat(lead, current);
+  const idHex = [...containerId].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const recapText = [
+    "=== VAULT SEMPLICE \u2014 CORE LOCK 3 \u2014 DOCUMENTO DI RECUPERO / RECOVERY DOCUMENT ===",
+    "",
+    `File originale / Original file: ${fileMeta.fileName}`,
+    `Creato il / Created at: ${fileMeta.createdAt}`,
+    `Contenitore / Container: ${idHex}`,
+    `Numero di strati / Layer count: ${layerCount} (+1 strato master / +1 master layer)`,
+    "",
+    ...RECAP_INTRO,
+    "",
+    "--- SEQUENZA STRATI / LAYER SEQUENCE ---",
+    ...records.map(recapLine),
+    ...RECAP_OUTRO
+  ].join("\n");
+  const recapBytes = te.encode(recapText);
+  records.length = 0;
+  const head = new Uint8Array(RECAP3_HEAD);
+  head.set(te.encode(RECAP3_MAGIC), 0);
+  head.set(containerId, 8);
+  head.set(u322(KEY_ARGON2.memorySize), 24);
+  head[28] = KEY_ARGON2.iterations;
+  head[29] = KEY_ARGON2.parallelism;
+  const salt = random(16);
+  const nonce = random(12);
+  head.set(salt, 30);
+  head.set(nonce, 46);
+  try {
+    const key = await argon2AesKey(normalizePassword(recapPassword), salt, KEY_ARGON2);
+    const ciphertext = await gcmEncrypt(key, nonce, recapBytes, head);
+    const body = b64(concat(head, ciphertext)).replace(/.{1,64}/g, "$&\n").trimEnd();
+    const recap = [
+      "Vault Semplice - Core Lock",
+      "Documento di recupero: conservalo in un posto diverso dal file .vault. Serve anche la sua password.",
+      "Recovery document: keep it apart from the .vault file. Its password is needed too.",
+      "",
+      RECAP3_BEGIN,
+      body,
+      RECAP3_END,
+      ""
+    ].join("\n");
+    return { container, recap, layerCount, containerId: idHex };
+  } finally {
+    wipe(recapBytes);
+  }
+}
+function readRecap3(text) {
+  const s = String(text ?? "");
+  const a = s.indexOf(RECAP3_BEGIN);
+  const b = s.indexOf(RECAP3_END, a + 1);
+  if (a < 0 || b < 0) return null;
+  let u;
+  try {
+    u = unb64(s.slice(a + RECAP3_BEGIN.length, b), 4 * 1024 * 1024);
+  } catch {
+    return null;
+  }
+  if (u.length < RECAP3_HEAD + 16 || !startsWith(u, RECAP3_MAGIC)) return null;
+  return u;
+}
+async function unlockRecap3(recapText, password, containerId) {
+  const u = readRecap3(recapText);
+  if (!u) fail("recapMismatch", "This recovery document belongs to another Core Lock vault");
+  if (!equalBytes2(u.subarray(8, 24), containerId)) fail("recapMismatch", "This recovery document belongs to another Core Lock vault");
+  const p = checkArgon2({ memorySize: readU32(u, 24), iterations: u[28], parallelism: u[29] });
+  const head = u.subarray(0, RECAP3_HEAD);
+  const salt = u.subarray(30, 46);
+  const nonce = u.subarray(46, 58);
+  const ct = u.subarray(RECAP3_HEAD);
+  for (const candidate of tolerantPasswordCandidates(password)) {
+    try {
+      const key = await argon2AesKey(candidate, salt, p);
+      const plain = await gcmDecrypt(key, nonce, ct, head);
+      try {
+        return td.decode(plain);
+      } finally {
+        wipe(plain);
+      }
+    } catch {
+    }
+  }
+  fail("recapPassword", "Wrong recovery document password");
+}
+async function coreLockDecrypt3(u, recapText, recapPassword, onProgress) {
+  if (u.length < 25 + 16) fail("invalid", "Invalid Core Lock vault");
+  const lead = u.subarray(0, 25);
+  const text = await unlockRecap3(recapText, recapPassword, u.subarray(9, 25));
+  try {
+    const records = parseRecapLines(text);
+    const layerCount = records.length - 1;
+    if (layerCount < 1 || layerCount > 1e3) throw new Error();
+    const byIndex = new Map(records.map((r) => [r.index, r]));
+    if (byIndex.size !== records.length) throw new Error();
+    let current = u.slice(25);
+    const every = Math.max(1, Math.floor(layerCount / 100));
+    for (let i = layerCount; i >= 1; i -= 1) {
+      const r = byIndex.get(i);
+      if (!r) throw new Error();
+      if (r.algo === ALG_HYBRID) {
+        const key = { algorithm: ALG_HYBRID, secretKey: unb64(r.secretKey, 8192), x25519SecretKey: unb64(r.x25519SecretKey, 64) };
+        try {
+          current = await hybridOpen(current, 0, lead, key, HKDF_INFO_CL3);
+        } finally {
+          wipe(key.secretKey, key.x25519SecretKey);
+        }
+      } else if (r.algo === "AES-256-GCM") {
+        current = await aesUnlayer(current, r, lead);
+      } else throw new Error();
+      if (onProgress && (i % every === 0 || i === 1)) onProgress(Math.round((layerCount - i + 1) / layerCount * 100));
+    }
+    const master = byIndex.get(0);
+    if (!master || master.algo !== "AES-256-GCM") throw new Error();
+    const plain = await aesUnlayer(current, master, lead);
+    try {
+      const { meta, bytes } = unsealPayload(plain);
+      return { bytes, fileName: meta.fileName || "file", mimeType: meta.mimeType || "application/octet-stream", meta: { ...meta, layerCount }, version: 3 };
+    } finally {
+      wipe(plain);
+    }
+  } catch (error) {
+    if (error instanceof VaultError && !["unlock", "keyMismatch", "invalid"].includes(error.code)) throw error;
+    fail("unlock", UNLOCK);
+  }
+}
 function isCoreLockVault(bytes) {
   const u = toBytes(bytes);
-  return u.length >= 13 && (startsWith(u, CL1_MAGIC) || startsWith(u, CL2_MAGIC));
+  return u.length >= 13 && (startsWith(u, CL1_MAGIC) || startsWith(u, CL2_MAGIC) || startsWith(u, CL3_MAGIC));
 }
 function inspectCoreLock(bytes) {
   const u = toBytes(bytes);
+  if (startsWith(u, CL3_MAGIC)) {
+    if (u.length < 25 + 16) fail("invalid", "Invalid Core Lock vault");
+    return { version: 3, sealed: true, header: null, containerId: [...u.subarray(9, 25)].map((b) => b.toString(16).padStart(2, "0")).join(""), body: u.subarray(25) };
+  }
   const version = startsWith(u, CL2_MAGIC) ? 2 : startsWith(u, CL1_MAGIC) ? 1 : 0;
   if (!version || u.length < 13) fail("invalid", "Invalid Core Lock vault");
   const n = new DataView(u.buffer, u.byteOffset, u.byteLength).getUint32(9, false);
@@ -4386,6 +4826,7 @@ function inspectCoreLock(bytes) {
   return { version, header, headerBytes: u.subarray(13, 13 + n), body: u.subarray(13 + n) };
 }
 function recapNeedsPassword(recapText) {
+  if (readRecap3(recapText)) return true;
   try {
     return parseJson(extractJsonObject(recapText))?.format === RECAP_FORMAT;
   } catch {
@@ -4420,8 +4861,11 @@ async function unlockRecap(recapText, password, containerId) {
   fail("recapPassword", "Wrong recovery document password");
 }
 async function coreLockDecrypt(bytes, recapText, recapPassword, options = {}) {
-  const { version, header, headerBytes, body } = inspectCoreLock(bytes);
   const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+  const u3 = toBytes(bytes);
+  if (startsWith(u3, CL3_MAGIC)) return coreLockDecrypt3(u3, recapText, recapPassword, onProgress);
+  const { version, header, headerBytes, body } = inspectCoreLock(bytes);
+  if (version === 2 && readRecap3(recapText)) fail("recapMismatch", "This recovery document belongs to another Core Lock vault");
   let text = String(recapText ?? "");
   if (version === 2) text = await unlockRecap(text, recapPassword, header.containerId);
   else if (recapNeedsPassword(text)) fail("recapMismatch", "This recovery document belongs to another Core Lock vault");
@@ -4466,7 +4910,10 @@ async function coreLockDecrypt(bytes, recapText, recapPassword, options = {}) {
   }
 }
 function detect(bytes) {
-  const u = toBytes(bytes);
+  const u = vaultBytes(bytes);
+  if (u.length >= 8 + 42 && startsWith(u, PW4_MAGIC)) return { kind: "password", version: 4 };
+  if (u.length >= 12 && startsWith(u, PQ4_MAGIC)) return { kind: "post-quantum", version: 4 };
+  if (u.length >= 25 && startsWith(u, CL3_MAGIC)) return { kind: "core-lock", version: 3 };
   if (u.length >= 12 && startsWith(u, PQ3_MAGIC)) return { kind: "post-quantum", version: 3 };
   if (u.length >= 12 && startsWith(u, PQ2_MAGIC)) return { kind: "post-quantum", version: 2 };
   if (u.length >= 13 && startsWith(u, CL2_MAGIC)) return { kind: "core-lock", version: 2 };
@@ -4476,7 +4923,9 @@ function detect(bytes) {
     x = parseJson(u);
   } catch {
     try {
-      if (td.decode(u.subarray(0, 200)).includes("CORE LOCK")) return { kind: "core-recap", version: 1 };
+      const head = td.decode(u.subarray(0, 600));
+      if (head.includes(RECAP3_BEGIN)) return { kind: "core-recap", version: 3 };
+      if (head.includes("CORE LOCK")) return { kind: "core-recap", version: 1 };
     } catch {
     }
     return { kind: "unknown", version: 0 };
@@ -4490,9 +4939,10 @@ function detect(bytes) {
   return { kind: "unknown", version: 0 };
 }
 async function openAny(bytes, secrets = {}) {
+  bytes = vaultBytes(bytes);
   const { kind } = detect(bytes);
   if (kind === "password" || kind === "legacy-text") {
-    const r = await decryptPasswordVault(bytes, secrets.password, { usedOpens: secrets.usedOpens });
+    const r = await decryptPasswordVault(bytes, secrets.password, { usedOpens: secrets.usedOpens, usedOpensById: secrets.usedOpensById });
     return { ...r, fileName: r.meta.fileName || "file", mimeType: r.meta.mimeType || "application/octet-stream" };
   }
   if (kind === "post-quantum") {
@@ -4515,10 +4965,15 @@ var VaultEngine = {
   normalizeLevel,
   normalizePassword,
   encryptPasswordVault,
+  encryptPasswordVaultWithMeta,
+  encryptPasswordVaultV3,
   encryptPasswordVaultV2,
   decryptPasswordVault,
   inspectPasswordVault,
   withOpenCount,
+  padme,
+  dearmor,
+  isSealedVault,
   generateKeyPair,
   exportPublicKey,
   importPublicKey,
@@ -4534,6 +4989,7 @@ var VaultEngine = {
   inspectPostQuantum,
   isPostQuantumVault,
   coreLockEncrypt,
+  coreLockEncryptV2,
   coreLockDecrypt,
   inspectCoreLock,
   isCoreLockVault,
@@ -4554,6 +5010,8 @@ var VaultEngine = {
   MAX_PBKDF2_ITERATIONS,
   PASSWORD_FORMAT_V2,
   PASSWORD_FORMAT_V3,
+  RECAP3_BEGIN,
+  RECAP3_END,
   SECURITY_LEVELS,
   V2_AAD_FIELDS,
   VaultEngine,
@@ -4562,13 +5020,17 @@ var VaultEngine = {
   buildV2Aad,
   coreLockDecrypt,
   coreLockEncrypt,
+  coreLockEncryptV2,
   createKeyFiles,
+  dearmor,
   decryptPasswordVault,
   decryptPostQuantum,
   detect,
   encryptForPublicKey,
   encryptPasswordVault,
   encryptPasswordVaultV2,
+  encryptPasswordVaultV3,
+  encryptPasswordVaultWithMeta,
   encryptPostQuantum,
   exportPublicKey,
   extractJsonObject,
@@ -4580,10 +5042,12 @@ var VaultEngine = {
   inspectPrivateKey,
   isCoreLockVault,
   isPostQuantumVault,
+  isSealedVault,
   normalizeLevel,
   normalizePassword,
   openAny,
   openPostQuantum,
+  padme,
   parsePostQuantum,
   parseRecapLines,
   protectPrivateKey,
