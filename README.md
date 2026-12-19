@@ -16,10 +16,10 @@
 **Vault Semplice** turns any file into a `.vault` that only opens with your password or your private key. This repository has the code that creates and opens those files: read it, run it, test it, use it.
 
 <p align="center">
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.6.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.6.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.6.0"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.7.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.7.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.7.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.1.0.zip"><img src="https://img.shields.io/badge/CLI-4.1.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.1.0"></a>
 </p>
 
@@ -34,7 +34,7 @@
 <tr>
 <td align="center" width="33%"><img src="assets/icons/pq.svg" width="56" alt=""><br><b>Post-quantum</b><br><sub>ML-KEM-1024 + X25519 vaults for a public key.</sub></td>
 <td align="center" width="33%"><img src="assets/icons/cli.svg" width="56" alt=""><br><b>From the terminal</b><br><sub>Archives, search, integrity checks, EN and IT.</sub></td>
-<td align="center" width="33%"><img src="assets/icons/docs.svg" width="56" alt=""><br><b>Documented format</b><br><sub>Every byte explained, 52 tests.</sub></td>
+<td align="center" width="33%"><img src="assets/icons/docs.svg" width="56" alt=""><br><b>Documented format</b><br><sub>Every byte explained, 76 tests.</sub></td>
 </tr>
 </table>
 
@@ -79,16 +79,18 @@ edited: Wrong password or modified file
 
 | System | Download |
 |---|---|
-| Android | [APK 1.6.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.6.0-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-Windows-ARM64-setup.exe) |
-| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-macos-apple-silicon.tar.gz) |
-| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-macos-intel.tar.gz) |
-| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.1.0-linux-arm64.tar.gz) |
+| Android | [APK 1.7.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.7.0-Android.apk) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-Windows-ARM64-setup.exe) |
+| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-macos-apple-silicon.tar.gz) |
+| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-macos-intel.tar.gz) |
+| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-linux-arm64.tar.gz) |
 | Command line (Node.js 20+) | [CLI 4.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.1.0.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
-The programs are the same as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop apps are version 3.0.0, in English and Italian, and work offline without an account. On Windows the installer takes a few seconds, needs no administrator rights and can be removed from Settings > Apps. On macOS, extract the archive and double-click `INSTALLA-macOS.command`; on Linux, extract it and run `./install.sh`. The installers are not signed yet, so Windows and macOS may show a warning: the [apps guide](https://documentation.vaultsemplice.com/?guide=apps) and the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explain it.
+The programs are the same as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop apps are version 4.2.0, in English and Italian, and work offline without an account. On Windows the installer takes a few seconds, needs no administrator rights and can be removed from Settings > Apps. On macOS, extract the archive and double-click `INSTALLA-macOS.command`; on Linux, extract it and run `./install.sh`. The installers are not signed yet, so Windows and macOS may show a warning: the [apps guide](https://documentation.vaultsemplice.com/?guide=apps) and the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explain it.
+
+From 1 December to 6 January the website dashboard and the apps show snow that settles on the buttons; it can be turned on or off in Settings. For a safe that keeps photos, videos and notes on the phone there is a separate app, [Vault Safe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-safe).
 
 ## Command line
 
@@ -192,7 +194,7 @@ Every byte is described in [docs/FORMAT-4.md](docs/FORMAT-4.md); format 3 is in 
 
 Since 4.0 every app writes format 4 and reads every older format:
 
-| Vault made with | Website | CLI 4.0 | Windows / macOS / Linux 4.0 | Android 1.5 |
+| Vault made with | Website | CLI 4.x | Windows / macOS / Linux 4.x | Android 1.5+ |
 |---|---|---|---|---|
 | any app, format 4 (nothing readable, Core Lock 3) | opens | opens | opens | opens |
 | format 3 (Argon2id, ML-KEM-1024 + X25519, Core Lock 2) | opens | opens | opens | opens |
@@ -217,7 +219,7 @@ npm install --prefix cli
 npm test
 ```
 
-65 tests cover wrong passwords, changed bytes, edited metadata, truncated files, absurd sizes, old formats, and vaults created by the CLI and opened by the library and the other way round.
+76 tests cover wrong passwords, changed bytes, edited metadata, truncated files, absurd sizes, old formats, and vaults created by the CLI and opened by the library and the other way round.
 
 ## What is in this repository
 
@@ -225,7 +227,7 @@ npm test
 core/vault-engine.mjs     the format 4 engine shared by every app (password, post-quantum, Core Lock)
 core/vault.mjs            version 2 password vaults (reference)
 core/post-quantum.mjs     version 2 ML-KEM-768 vaults (reference)
-cli/                      the "vault" command, version 4.0
+cli/                      the "vault" command, version 4.1
 docs/FORMAT-4.md          the format 4 specification, byte by byte
 docs/FORMAT-3.md          the format 3 specification
 docs/FORMAT.md            the version 2 format
