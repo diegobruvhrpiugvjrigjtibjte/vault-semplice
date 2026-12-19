@@ -16,10 +16,10 @@
 **Vault Semplice** trasforma qualsiasi file in un `.vault` che si apre solo con la tua password o la tua chiave privata. In questo repository c’è il codice che crea e apre quei file: leggilo, eseguilo, provalo, usalo.
 
 <p align="center">
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.7.0-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.7.0-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.7.0"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.7.1-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.7.1-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.7.1"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.1.0.zip"><img src="https://img.shields.io/badge/CLI-4.1.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.1.0"></a>
 </p>
 
@@ -79,18 +79,18 @@ edited: Wrong password or modified file
 
 | Sistema | Scarica |
 |---|---|
-| Android | [APK 1.7.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.7.0-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-Windows-ARM64-setup.exe) |
-| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-macos-apple-silicon.tar.gz) |
-| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-macos-intel.tar.gz) |
-| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.0-linux-arm64.tar.gz) |
+| Android | [APK 1.7.1](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.7.1-Android.apk) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-Windows-ARM64-setup.exe) |
+| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-macos-apple-silicon.tar.gz) |
+| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-macos-intel.tar.gz) |
+| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.2.1-linux-arm64.tar.gz) |
 | Riga di comando (Node.js 20+) | [CLI 4.1.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.1.0.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
 Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/download). Per controllare un file confronta il suo SHA-256 con [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). Le app desktop sono alla versione 4.2.0, in inglese e italiano, e funzionano offline senza account. Su Windows l'installatore impiega pochi secondi, non chiede permessi di amministratore e si rimuove da Impostazioni > App. Su macOS estrai l'archivio e fai doppio clic su `INSTALLA-macOS.command`; su Linux estrailo e avvia `./install.sh`. Gli installatori non sono ancora firmati, quindi Windows e macOS possono mostrare un avviso: lo spiegano la [guida alle app](https://documentation.vaultsemplice.com/?guide=apps) e la [guida Windows](https://documentation.vaultsemplice.com/?guide=windows-security).
 
-Dal 1º dicembre al 6 gennaio la dashboard del sito e le app mostrano la neve che si posa sui tasti; si accende e si spegne dalle Impostazioni. Per una cassaforte che tiene foto, video e note nel telefono c'è un'app separata, [Vault Safe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-safe).
+Dal 1º dicembre all’8 gennaio la dashboard del sito e le app mostrano la neve che si posa sui tasti; poi si spegne da sola, e dalle Impostazioni si accende e si spegne quando vuoi. Per una cassaforte che tiene foto, video e note nel telefono c'è un'app separata, [Vault Safe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-safe).
 
 ## Riga di comando
 
