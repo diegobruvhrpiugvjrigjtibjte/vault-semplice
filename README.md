@@ -273,4 +273,4 @@ Copyright 2026 Diego Lacarbonara. The code is public so that anyone can check wh
 | read, build and test the code to check its security | use it in charities, schools, public research and government institutions | use modified versions inside a company's own software |
 | write your own program for the file format (format specs and sample files also under CC BY 4.0) | | |
 
-Vault Semplice 4.3.0, CLI 4.2.1 and their earlier versions were released under the GNU AGPL v3, and keep that license. For a commercial license write to info@vaultsemplice.com. The Vault Semplice name and logo are not covered by the license.
+Vault Semplice 4.3.0, CLI 4.2.1 and their earlier versions were released under the GNU AGPL v3, and keep that license. The versions released under the AGPL or MIT get no support: help, fixes and security updates cover only the current version. Indicative prices of the commercial license: [vaultsemplice.com/license](https://vaultsemplice.com/license#prices). For a commercial license write to info@vaultsemplice.com. The Vault Semplice name and logo are not covered by the license.
