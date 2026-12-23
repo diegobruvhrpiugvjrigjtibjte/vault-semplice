@@ -116,6 +116,7 @@ da terminale e viceversa.
 
 - **Interfaccia interattiva** all'avvio (`vault` senza argomenti, o `vault start`):
   banner grande "Vault Semplice" + menu a scelta numerica.
+- **Installazione senza requisiti** (4.2.1): il pacchetto contiene già le dipendenze e lo script di installazione scarica Node.js da solo se manca; aggiornando, l'accesso all'account resta.
 - **Account facoltativo** (4.2.0): la CLI funziona senza account. Con `vault login`
   colleghi il tuo account Vault Semplice dal browser e `vault account` mostra la tua
   attività come la dashboard del sito.
@@ -133,6 +134,27 @@ da terminale e viceversa.
 
 ## Installazione
 
+Con un comando, senza installare altro prima:
+
+```bash
+# macOS e Linux (servono solo curl e tar, già presenti)
+curl -fsSL https://vaultsemplice.com/download/install.sh | bash
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://vaultsemplice.com/download/install.ps1 | iex
+```
+
+Lo script:
+
+- scarica il pacchetto con le dipendenze già dentro (niente `npm install`, niente download da npm) e ne controlla lo SHA-256;
+- se Node.js 18 o più recente non c'è, scarica la versione LTS ufficiale da nodejs.org, ne controlla lo SHA-256 e la tiene in `~/.vault-cli/runtime`, solo per Vault CLI;
+- crea il comando `vault` senza sudo né diritti di amministratore (`~/.local/bin/vault` su macOS e Linux, `%USERPROFILE%\.vault-cli\vault.cmd` su Windows) e lo aggiunge al PATH;
+- quando aggiorni (`vault update`) sostituisce solo i file del programma: l'accesso all'account e le impostazioni restano.
+
+### Dal codice sorgente
+
 ```bash
 cd vault-cli
 npm install
@@ -141,18 +163,16 @@ npm link        # rende disponibile il comando "vault" ovunque nel terminale
 
 Senza `npm link` puoi comunque usarlo con `node bin/vault.js ...`.
 
-### Avvio "doppio-click" (con controllo Node.js incluso)
+### Avvio "doppio-click"
 
-Per distribuire il programma a utenti che potrebbero non avere Node.js
-installato, usa gli script di avvio inclusi invece del comando `vault`
-diretto:
+Dallo ZIP estratto (che contiene già le dipendenze):
 
 - **macOS/Linux**: `./start.sh`
 - **Windows**: doppio-click su `start.bat`
 
 Questi script controllano se Node.js è presente (e se la versione è >= 18):
-se manca, aprono automaticamente il browser sulla pagina di download
-ufficiale (`https://nodejs.org`) e si fermano, invece di andare in errore.
+se manca, aprono il browser sulla pagina di download ufficiale
+(`https://nodejs.org`) e si fermano, invece di andare in errore.
 
 ## Interfaccia interattiva
 

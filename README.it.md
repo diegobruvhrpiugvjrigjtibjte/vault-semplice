@@ -20,7 +20,7 @@
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.0.zip"><img src="https://img.shields.io/badge/CLI-4.2.0-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.1.0"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.1.zip"><img src="https://img.shields.io/badge/CLI-4.2.1-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.2.1"></a>
 </p>
 
 <p align="center"><img src="assets/terminal.svg" alt="Creare e aprire un vault dal terminale" width="100%"></p>
@@ -85,7 +85,7 @@ edited: Wrong password or modified file
 | macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-macos-apple-silicon.tar.gz) |
 | macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-macos-intel.tar.gz) |
 | Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-linux-arm64.tar.gz) |
-| Riga di comando (Node.js 20+) | [CLI 4.2.0 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.0.zip) |
+| Riga di comando (Node.js 20+) | [CLI 4.2.1 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.1.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
 Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/download). Per controllare un file confronta il suo SHA-256 con [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). Le app desktop sono alla versione 4.3.0, in inglese e italiano, e funzionano offline senza account. Dalla 4.3.0 le app e la CLI possono, se vuoi, collegare il tuo account Vault Semplice dal browser, per vedere la tua attività come nella dashboard del sito; arriva solo il tipo di azione e di vault, mai file, nomi o password. Su Windows l'installatore impiega pochi secondi, non chiede permessi di amministratore e si rimuove da Impostazioni > App. Su macOS estrai l'archivio e fai doppio clic su `INSTALLA-macOS.command`; su Linux estrailo e avvia `./install.sh`. Gli installatori non sono ancora firmati, quindi Windows e macOS possono mostrare un avviso: lo spiegano la [guida alle app](https://documentation.vaultsemplice.com/?guide=apps) e la [guida Windows](https://documentation.vaultsemplice.com/?guide=windows-security).
@@ -93,6 +93,18 @@ Sono gli stessi programmi della [pagina di download](https://vaultsemplice.com/d
 Dal 1º dicembre all’8 gennaio la dashboard del sito e le app mostrano la neve che si posa sui tasti; poi si spegne da sola, e dalle Impostazioni si accende e si spegne quando vuoi. Per una cassaforte che tiene foto, video e note nel telefono c'è un'app separata, [Vault Safe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-safe).
 
 ## Riga di comando
+
+Per installare il programma con un comando (scarica il pacchetto con le dipendenze già dentro, e anche Node.js se manca, controllando ogni SHA-256; senza sudo né diritti di amministratore):
+
+```bash
+curl -fsSL https://vaultsemplice.com/download/install.sh | bash      # macOS e Linux
+```
+
+```powershell
+irm https://vaultsemplice.com/download/install.ps1 | iex             # Windows
+```
+
+I due script sono in [cli/install](cli/install). Dal codice sorgente:
 
 ```bash
 cd cli
