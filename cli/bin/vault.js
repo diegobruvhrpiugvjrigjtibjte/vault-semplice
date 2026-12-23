@@ -11,6 +11,7 @@ const { listLevels, getLevel } = require('../src/security');
 const { runInteractiveMenu } = require('../src/interactive');
 const { registerAdvancedCommands } = require('../src/advanced');
 const i18n = require('../src/i18n');
+const account = require('../src/account');
 const { t } = i18n;
 
 // Single source of truth for the version: package.json (previously a second,
@@ -70,27 +71,9 @@ program.name('vault').description(t('desc.program')).version(VERSION);
 
 /* ---------------- Login / Account ---------------- */
 
-async function doLogin() {
-  ui.info(t('free.login'));
-  return true;
-}
-
-function doLogout() {
-  ui.info(t('free.logout'));
-}
-
-function currentUserEmail() {
-  return config.auth && config.auth.email ? config.auth.email : null;
-}
-
-async function requireAuth() {
-  return true;
-}
-
-async function accountMenu() {
-  ui.info(t('free.account'));
-  await ui.selectMenu(t('menu.accountTitle'), [{ label: t('menu.back'), value: 'back' }]);
-}
+// L'account è facoltativo: tutto il resto della CLI funziona senza (src/account.js).
+const currentUserEmail = () => account.currentEmail();
+const accountMenu = () => account.accountMenu();
 
 /* ---------------- Doctor ---------------- */
 
@@ -108,7 +91,8 @@ function runDoctor() {
       state: fs.existsSync(CONFIG_FILE) ? t('doctor.configPresent') : t('doctor.configMissing'),
     }));
 
-    ui.info(t('doctor.account'));
+    const email = currentUserEmail();
+    ui.info(email ? t('doctor.accountIn', { email }) : t('doctor.account'));
 
     ui.success(t('doctor.permissions'));
     ui.success(t('doctor.systemReady'));
@@ -156,21 +140,51 @@ program
   .command('login')
   .description(t('desc.login'))
   .action(async () => {
-    await doLogin();
+    if (!(await account.login({ mode: 'signin' }))) process.exitCode = 1;
+  });
+
+program
+  .command('signup')
+  .alias('register')
+  .description(t('desc.signup'))
+  .action(async () => {
+    if (!(await account.login({ mode: 'signup' }))) process.exitCode = 1;
   });
 
 program
   .command('logout')
   .description(t('desc.logout'))
-  .action(() => {
-    doLogout();
+  .action(async () => {
+    await account.logout();
   });
 
 program
   .command('whoami')
   .description(t('desc.whoami'))
   .action(() => {
-    console.log(t('free.whoami'));
+    account.whoami();
+  });
+
+program
+  .command('account')
+  .description(t('desc.account'))
+  .option('--json', t('opt.json'))
+  .action(async (opts) => {
+    if (opts.json) {
+      const acc = await account.fetchAccount({ quiet: true });
+      console.log(JSON.stringify(acc, null, 2));
+      if (!acc) process.exitCode = 1;
+      return;
+    }
+    if (!(await account.showAccount())) process.exitCode = 1;
+  });
+
+program
+  .command('hints <state>')
+  .description(t('desc.hints'))
+  .action((state) => {
+    if (!['on', 'off'].includes(state)) { ui.error('on | off'); process.exitCode = 1; return; }
+    account.setHints(state === 'on');
   });
 
 /* ---------------- Vault: create / open / info ---------------- */
@@ -344,7 +358,8 @@ program
     console.log(t('status.version', { version: program.version() }));
     console.log(t('status.platform', { platform: process.platform }));
     console.log(t('status.directory', { directory: CONFIG_DIR }));
-    console.log(t('status.account'));
+    const email = currentUserEmail();
+    console.log(email ? t('status.accountIn', { email }) : t('status.account'));
   });
 
 /* ---------------- Vault QR ---------------- */

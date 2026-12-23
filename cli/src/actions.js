@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs');
+const account = require('./account');
 const path = require('node:path');
 const vc = require('./crypto');
 const { promptPassword } = require('./prompt');
@@ -133,6 +134,7 @@ async function createVaultAction(opts) {
     const container = await vc.encryptForPublicKey(bytes, fileName, mimeType, publicKeyText);
     fs.writeFileSync(outPath, container);
     const info = vc.inspectPostQuantum(container);
+    account.record('create', 'pq');
     return { mode, outPath, pdfPath: null, bytesLength: bytes.length, label: `${info.algorithm} (VSVLT${info.version}PQ)`, keyId: key.keyId };
   }
 
@@ -144,6 +146,7 @@ async function createVaultAction(opts) {
     const recapPath = opts.recapOutput || `${file}-core-lock.vsrecap`;
     fs.writeFileSync(outPath, r.container);
     fs.writeFileSync(recapPath, r.recap);
+    account.record('create', 'core');
     return { mode, outPath, recapPath, pdfPath: null, bytesLength: bytes.length, label: t('action.coreLockLabel', { layers: r.layerCount }) };
   }
 
@@ -164,6 +167,7 @@ async function createVaultAction(opts) {
     await generateRecapPdf(meta, { vaultPath: outPath, securityLevelLabel: levelLabel(meta), algorithm: algorithmText(meta) }, pdfPath);
   }
 
+  account.record('create', 'std');
   return { mode, vault: data, meta, outPath, pdfPath, bytesLength: bytes.length, label: opts.compat ? t('action.compatLabel') : level.label };
 }
 
@@ -213,6 +217,7 @@ async function openVaultAction(opts) {
 
   const outPath = opts.output || safeFileName(result.fileName);
   fs.writeFileSync(outPath, result.bytes);
+  account.record('open');
   return { kind, outPath };
 }
 
@@ -295,6 +300,7 @@ async function keygenAction(opts = {}) {
   const r = await vc.createKeyFiles(password);
   fs.writeFileSync(publicPath, r.publicKeyText);
   fs.writeFileSync(privatePath, r.privateKeyText, { mode: 0o600 });
+  account.record('keys');
   return { publicPath, privatePath, keyId: r.keyId, algorithm: r.algorithm };
 }
 

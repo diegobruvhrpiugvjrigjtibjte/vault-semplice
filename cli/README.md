@@ -116,8 +116,9 @@ da terminale e viceversa.
 
 - **Interfaccia interattiva** all'avvio (`vault` senza argomenti, o `vault start`):
   banner grande "Vault Semplice" + menu a scelta numerica.
-- **Nessun login obbligatorio**: la CLI parte in modalità gratuita e non richiede
-  autorizzazione tramite sito o browser nascosto.
+- **Account facoltativo** (4.2.0): la CLI funziona senza account. Con `vault login`
+  colleghi il tuo account Vault Semplice dal browser e `vault account` mostra la tua
+  attività come la dashboard del sito.
 - **Aperture massime configurabili**: illimitate, 1, 2, 3, 4 o un numero
   personalizzato.
 - **Scadenza** del vault (nessuna, 1/7/30 giorni o data personalizzata).
@@ -161,22 +162,33 @@ un vault, Info su un vault, Vault Explorer, Sicurezza e strumenti, Vault QR,
 Diagnostica sistema, Lingua, Esci.
 
 La creazione guidata (opzione 1) chiede in sequenza: file da cifrare,
-password, numero massimo di aperture, scadenza, livello di sicurezza e se
-generare il PDF di riepilogo.
+password, numero massimo di a## Account (facoltativo)
 
-## Modalità gratuita
-
-La CLI è pensata per partire senza account o autenticazione. Se esegui `vault start`,
-`vault login`, `vault whoami` o `vault logout`, vedrai che la modalità gratuita è
-attiva e non viene aperta alcuna finestra di browser o pagina di accesso.
+La CLI funziona senza account: cifrare e aprire file non richiede nessun accesso.
+Se vuoi, puoi collegare il tuo account Vault Semplice:
 
 ```bash
-vault login     # mostra che la modalità gratuita è attiva
-vault whoami    # mostra che la CLI è in modalità gratuita
-vault logout    # conferma che non esiste un login da disconnettere
+vault login       # apre vaultsemplice.com nel browser: accedi e premi "Collega"
+vault signup      # come sopra, partendo da "Crea un account"
+vault account     # attività di oggi, 7 e 30 giorni, serie, calendario, livello, app collegate
+vault account --json
+vault whoami      # con che account è collegata la CLI
+vault logout      # scollega questo computer (il token viene revocato)
+vault hints off   # non suggerire più di accedere
 ```
 
-Per testare localmente non serve alcun sito di login o callback: la CLI lavora
+Come funziona: la CLI apre un piccolo server su 127.0.0.1 per una sola richiesta e
+il browser su `vaultsemplice.com/connect` con l'impronta di un segreto (PKCE). Dopo
+"Collega" il sito rimanda a quel server un codice usa e getta, che la CLI scambia con
+un token salvato in `~/.vault-cli/account.json` (leggibile solo dal tuo utente).
+All'account arrivano solo il tipo di azione (vault creato, aperto, chiavi) e il tipo
+di vault: mai file, nomi o password. Le app collegate si vedono e si scollegano anche
+dal sito, in Impostazioni > Account > Accesso e sicurezza.
+
+Variabili utili: `VAULT_NO_ACTIVITY=1` non manda l'attività; `VAULT_NO_BROWSER=1`
+stampa solo l'indirizzo da aprire (per i computer senza browser).
+
+ito di login o callback: la CLI lavora
 semplicemente in modalità gratuita.
 
 ## Livelli di sicurezza

@@ -7,6 +7,7 @@ const arc = require('./archive');
 const advanced = require('./advanced');
 const { promptPassword } = require('./prompt');
 const i18n = require('./i18n');
+const account = require('./account');
 const { t } = i18n;
 
 async function interactiveCreate() {
@@ -259,6 +260,7 @@ async function runInteractiveMenu(ctx) {
   console.log(ui.c('bold', `  ${t('interactive.dashboardTitle')}`));
   console.log(ui.c('gray', `  ${t('interactive.dashboardSubtitle')}`));
   if (ctx.currentUser) ui.info(t('interactive.loggedInAs', { email: ctx.currentUser }));
+  else account.maybeHint();
 
   while (true) {
     const choice = await ui.selectMenu(t('interactive.menuTitle'), [
@@ -268,6 +270,7 @@ async function runInteractiveMenu(ctx) {
       { label: t('interactive.menuExplorer'), value: 'explorer', hint: t('interactive.menuExplorerHint') },
       { label: t('interactive.menuTools'), value: 'tools', hint: t('interactive.menuToolsHint') },
       { label: t('interactive.menuQr'), value: 'qr', hint: t('interactive.menuQrHint') },
+      { ...account.menuEntry(), value: 'account' },
       { label: t('interactive.menuDoctor'), value: 'doctor' },
       { label: t('interactive.menuLang'), value: 'lang' },
       { label: t('interactive.menuExit'), value: 'exit' },
@@ -280,6 +283,7 @@ async function runInteractiveMenu(ctx) {
     else if (choice === 'explorer') await interactiveExplorer();
     else if (choice === 'tools') await interactiveTools();
     else if (choice === 'qr') await interactiveQr();
+    else if (choice === 'account') await ctx.accountMenu();
     else if (choice === 'doctor') await ctx.doctor();
     else if (choice === 'lang') await interactiveLanguage();
     else if (choice === 'exit') {
