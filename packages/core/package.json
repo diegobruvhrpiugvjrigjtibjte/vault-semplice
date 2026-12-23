@@ -1,0 +1,38 @@
+{
+  "name": "@vaultsemplice/core",
+  "version": "4.3.1",
+  "description": "The Vault Semplice encryption engine for your own programs: password vaults (Argon2id + AES-256-GCM), hybrid post-quantum vaults (ML-KEM-1024 + X25519), Core Lock, Vault QR and the offline check of the commercial license.",
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Diego Lacarbonara (https://vaultsemplice.com)",
+  "homepage": "https://vaultsemplice.com/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://vaultsemplice.com/developers/account#support",
+  "keywords": ["encryption", "vault", "argon2id", "aes-gcm", "post-quantum", "ml-kem", "x25519", "vault-semplice"],
+  "engines": { "node": ">=20" },
+  "sideEffects": false,
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.mjs" },
+    "./engine": "./lib/vault-engine.mjs",
+    "./vault-qr": "./lib/vault-qr.mjs",
+    "./license": "./license.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.mjs", "index.d.ts", "license.mjs", "package-info.mjs", "lib/", "examples/", "README.md", "README.it.md", "LICENSE", "PERMISSIONS.md", "COMMERCIAL.md"],
+  "scripts": {
+    "prepack": "node ../../scripts/build-core-package.mjs",
+    "test": "node ../../scripts/build-core-package.mjs && node --test test/package.test.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.0.1",
+    "@noble/post-quantum": "^0.5.4",
+    "hash-wasm": "^4.12.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}

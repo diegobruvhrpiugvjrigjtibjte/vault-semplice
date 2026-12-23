@@ -1,3 +1,8 @@
 node_modules/
 *.log
 .env
+packages/core/lib/
+packages/core/LICENSE
+packages/core/PERMISSIONS.md
+packages/core/COMMERCIAL.md
+*.tgz

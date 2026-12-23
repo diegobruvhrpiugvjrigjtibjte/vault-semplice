@@ -21,7 +21,7 @@ The code of Vault Semplice is public so that anyone can check what it does. It i
 
 ## How to get one
 
-Write to **info@vaultsemplice.com** with the name of your company, what you want to build and roughly how many people will use it. You will get an answer with the terms and the price, which depend on the use. Indicative prices, from €490 a year for small businesses, are at https://vaultsemplice.com/license#prices.
+Open a free professional profile on the developer portal, https://vaultsemplice.com/developers, and ask for a quotation there, or write to **info@vaultsemplice.com** with the name of your company, what you want to build and roughly how many people will use it. You will get a written quotation by email with the terms and the price, which depend on the use. Once you accept it, you receive a license key signed with Ed25519 and a PDF certificate; anyone can check a license at https://vaultsemplice.com/developers/verify. The portal also has ready-made packages for JavaScript, .NET and Java and the integration guide. Indicative prices, from €490 a year for small businesses, are at https://vaultsemplice.com/license#prices.
 
 ## Support
 
@@ -54,7 +54,7 @@ Il codice di Vault Semplice è pubblico perché chiunque possa controllare cosa 
 
 ## Come ottenerla
 
-Scrivi a **info@vaultsemplice.com** con il nome della tua azienda, cosa vuoi costruire e più o meno quante persone lo useranno. Riceverai una risposta con le condizioni e il prezzo, che dipendono dall'uso. I prezzi indicativi, da 490 € l'anno per le piccole imprese, sono su https://vaultsemplice.com/license#prices.
+Apri un profilo professionale gratuito sul portale sviluppatori, https://vaultsemplice.com/developers, e chiedi lì il preventivo, oppure scrivi a **info@vaultsemplice.com** con il nome della tua azienda, cosa vuoi costruire e più o meno quante persone lo useranno. Riceverai per email un preventivo scritto con le condizioni e il prezzo, che dipendono dall'uso. Quando lo accetti ricevi una chiave di licenza firmata con Ed25519 e un certificato PDF; chiunque può controllare una licenza su https://vaultsemplice.com/developers/verify. Sul portale ci sono anche i pacchetti pronti per JavaScript, .NET e Java e la guida all'integrazione. I prezzi indicativi, da 490 € l'anno per le piccole imprese, sono su https://vaultsemplice.com/license#prices.
 
 ## Assistenza
 
