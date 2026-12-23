@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Vault Semplice: common engine of every .vault format (format 4, reads 1-3 too).
 //
 // ONE implementation, used by the website (bundled into vendor/pq-crypto-v14.js and run inside the

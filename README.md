@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/actions/workflows/test.yml"><img src="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-2563eb" alt="AGPL 3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2563eb" alt="PolyForm Noncommercial 1.0.0"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest"><img src="https://img.shields.io/github/v/release/diegobruvhrpiugvjrigjtibjte/vault-semplice?color=2563eb&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/node-20%2B-2563eb" alt="Node.js 20+">
 </p>
@@ -17,9 +17,9 @@
 
 <p align="center">
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.8.1-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.8.1-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.8.1"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.1.zip"><img src="https://img.shields.io/badge/CLI-4.2.1-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.2.1"></a>
 </p>
 
@@ -80,11 +80,11 @@ edited: Wrong password or modified file
 | System | Download |
 |---|---|
 | Android | [APK 1.8.1](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.8.1-Android.apk) |
-| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-Windows-x64-setup.exe) |
-| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-Windows-ARM64-setup.exe) |
-| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-macos-apple-silicon.tar.gz) |
-| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-macos-intel.tar.gz) |
-| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.0-linux-arm64.tar.gz) |
+| Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-Windows-x64-setup.exe) |
+| Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-Windows-ARM64-setup.exe) |
+| macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-macos-apple-silicon.tar.gz) |
+| macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-macos-intel.tar.gz) |
+| Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.1-linux-arm64.tar.gz) |
 | Command line (Node.js 20+) | [CLI 4.2.1 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.1.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
@@ -261,13 +261,16 @@ The website interface, accounts and backups are not part of this repository.
 
 ## Contributing
 
-Found a security problem? Please follow [SECURITY.md](SECURITY.md) and do not open a public issue. For everything else, open an issue or a pull request: `npm test` must pass, and existing vaults must keep opening.
+Found a security problem? Please follow [SECURITY.md](SECURITY.md) and do not open a public issue. For everything else, open an issue or a pull request: `npm test` must pass, and existing vaults must keep opening. By sending a contribution you agree that Diego Lacarbonara may distribute it under the license of this repository and under commercial licenses.
 
 ## License
 
-Copyright (C) 2026 Vault Semplice. The code in this repository is free software under the [GNU Affero General Public License v3](LICENSE).
+Copyright 2026 Diego Lacarbonara. The code is public so that anyone can check what Vault Semplice does, but it is not open source: it is released under the [PolyForm Noncommercial License 1.0.0](LICENSE), with the [additional permissions](PERMISSIONS.md) below.
 
-| You can | You must | You cannot |
+| Free, for everyone | Free, for noncommercial use | Needs a [commercial license](COMMERCIAL.md) |
 |---|---|---|
-| use it for free, also for work | keep the license and the copyright notice | put it in a closed program that you distribute |
-| study, change and share it | publish your changed source under the same license, also when people use it through a website | use the Vault Semplice name and logo as if your version were ours |
+| use the official apps, site, CLI and extension, also for professional work | study, change and share the code for personal, hobby, research or educational use | put the code, or code based on it, in a program, website, app or service that is sold, makes money or is used in a business |
+| read, build and test the code to check its security | use it in charities, schools, public research and government institutions | use modified versions inside a company's own software |
+| write your own program for the file format (format specs and sample files also under CC BY 4.0) | | |
+
+Vault Semplice 4.3.0, CLI 4.2.1 and their earlier versions were released under the GNU AGPL v3, and keep that license. For a commercial license write to info@vaultsemplice.com. The Vault Semplice name and logo are not covered by the license.

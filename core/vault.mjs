@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Standard (password) .vault files: PBKDF2-SHA-256 + AES-GCM with authenticated metadata.
 //
 // This is the vault generation code of vaultsemplice.com with the user interface removed. It only uses
