@@ -6,10 +6,11 @@ const { performance } = require('node:perf_hooks');
 const arc = require('./archive');
 const { promptPassword } = require('./prompt');
 const { t } = require('./i18n');
+const { printable, writeAll } = require('./safe');
 
 function printFileTable(entries) {
   if (!entries.length) return console.log(t('advanced.noVault'));
-  entries.forEach((entry, i) => console.log(`${String(i + 1).padStart(3)}  ${String(entry.size).padStart(10)} B  ${entry.name}`));
+  entries.forEach((entry, i) => console.log(`${String(i + 1).padStart(3)}  ${String(entry.size).padStart(10)} B  ${printable(entry.name)}`));
 }
 
 function printTree(entries) {
@@ -18,7 +19,7 @@ function printTree(entries) {
     .sort()
     .forEach((name) => {
       const parts = name.split('/');
-      const lines = parts.map((part, i) => `${'  '.repeat(i)}${i === parts.length - 1 ? '└─' : '├─'} ${part}`);
+      const lines = parts.map((part, i) => `${'  '.repeat(i)}${i === parts.length - 1 ? '└─' : '├─'} ${printable(part)}`);
       console.log(lines.join('\n'));
     });
 }
@@ -47,6 +48,7 @@ function strength(password) {
 }
 
 function generatePassword(length = 24) {
+  if (!Number.isSafeInteger(length) || length < 8 || length > 1024) throw new Error(t('tools.badLength'));
   return crypto.randomBytes(Math.max(12, length)).toString('base64url').slice(0, length);
 }
 
@@ -84,10 +86,13 @@ function listVaultFiles(folder = '.') {
 }
 
 function secureDelete(filePath) {
-  const size = fs.statSync(filePath).size;
+  const info = fs.lstatSync(filePath);
+  if (!info.isFile()) throw new Error(t('action.notAFile', { file: filePath }));
+  const size = info.size;
   const fd = fs.openSync(filePath, 'r+');
   try {
-    fs.writeSync(fd, crypto.randomBytes(size));
+    const chunk = 16 * 1024 * 1024;
+    for (let done = 0; done < size; done += chunk) writeAll(fd, crypto.randomBytes(Math.min(chunk, size - done)));
     fs.fsyncSync(fd);
   } finally {
     fs.closeSync(fd);
@@ -103,11 +108,16 @@ async function mutateArchive(file, opts, mutate) {
   await arc.writeArchive(file, opened.archive, opened.secret, opened.vault);
 }
 
+function warnSkipped(ui, skipped) {
+  if (skipped && skipped.length) ui.warn(t('archive.skipped', { count: skipped.length, names: skipped.slice(0, 5).map(printable).join(', ') + (skipped.length > 5 ? ', …' : '') }));
+}
+
 function registerAdvancedCommands(program, ui) {
   withAuthOptions(program.command('folder <folder>').description(t('advanced.folderDesc')).option('-o, --output <path>'))
     .action(async (folder, opts) => {
       try {
         const result = await arc.createArchive([folder], opts);
+        warnSkipped(ui, result.skipped);
         ui.success(t('archive.created', { output: result.output, count: result.entries.length }));
       } catch (error) { fail(ui, error); }
     });
@@ -116,6 +126,7 @@ function registerAdvancedCommands(program, ui) {
     .action(async (files, opts) => {
       try {
         const result = await arc.createArchive(files, opts);
+        warnSkipped(ui, result.skipped);
         ui.success(t('archive.created', { output: result.output, count: result.entries.length }));
       } catch (error) { fail(ui, error); }
     });
@@ -141,7 +152,7 @@ function registerAdvancedCommands(program, ui) {
   }, null, 2)));
   registerReadCommand('verify <vaultFile>', t('advanced.verifyDesc'), async (opened) => {
     const results = arc.verifyEntries(opened.archive);
-    results.forEach((entry) => console.log(`${entry.ok ? '✓' : '✗'} ${entry.name}`));
+    results.forEach((entry) => console.log(`${entry.ok ? '✓' : '✗'} ${printable(entry.name)}`));
     if (results.some((entry) => !entry.ok)) throw new Error(t('archive.integrityFailed'));
     ui.success(t('archive.integrityOk'));
   });
@@ -166,7 +177,9 @@ function registerAdvancedCommands(program, ui) {
   withAuthOptions(program.command('add <vaultFile> <files...>').description(t('advanced.addDesc')))
     .action(async (vaultFile, files, opts) => {
       try {
-        await mutateArchive(vaultFile, opts, (archive) => archive.entries.push(...arc.packEntries(files)));
+        const skipped = [];
+        await mutateArchive(vaultFile, opts, (archive) => arc.addEntries(archive, files, skipped));
+        warnSkipped(ui, skipped);
         ui.success(t('archive.fileUpdated'));
       } catch (error) { fail(ui, error); }
     });
@@ -186,11 +199,7 @@ function registerAdvancedCommands(program, ui) {
   withAuthOptions(program.command('rename <vaultFile> <oldName> <newName>').description(t('advanced.renameDesc')))
     .action(async (vaultFile, oldName, newName, opts) => {
       try {
-        await mutateArchive(vaultFile, opts, (archive) => {
-          const entry = archive.entries.find((candidate) => candidate.name === oldName);
-          if (!entry) throw new Error(t('archive.notFoundInArchive'));
-          entry.name = newName.replace(/\\/g, '/');
-        });
+        await mutateArchive(vaultFile, opts, (archive) => { arc.renameEntry(archive, oldName, newName); });
         ui.success(t('archive.fileRenamed'));
       } catch (error) { fail(ui, error); }
     });
@@ -200,6 +209,7 @@ function registerAdvancedCommands(program, ui) {
       try {
         const opened = await arc.readArchive(vaultFile, opts.password, opts.keyFile);
         const newPassword = opts.newPassword || await promptPassword(t('tools.askNewPassword'));
+        if (!newPassword) throw new Error(t('archive.emptyPassword'));
         const newSecret = arc.keyMaterial(newPassword, opts.newKeyFile);
         await arc.writeArchive(vaultFile, opened.archive, newSecret, opened.vault);
         ui.success(t('archive.credentialsUpdated'));
@@ -214,8 +224,10 @@ function registerAdvancedCommands(program, ui) {
   });
 
   program.command('password').description(t('advanced.passwordDesc')).option('-l, --length <n>', t('opt.passwordLength'), '24').option('--check <password>').action((opts) => {
-    const value = opts.check || generatePassword(Number(opts.length));
-    console.log(`${value}\n${t('tools.strength', { score: strength(value) })}`);
+    try {
+      const value = opts.check || generatePassword(Number(opts.length));
+      console.log(`${value}\n${t('tools.strength', { score: strength(value) })}`);
+    } catch (error) { fail(ui, error); }
   });
 
   program.command('benchmark').description(t('advanced.benchmarkDesc')).action(() => {

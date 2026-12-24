@@ -221,10 +221,14 @@ async function login({ mode = 'signin' } = {}) {
     const onSigint = () => resolve({ kind: 'cancelled' });
     process.once('SIGINT', onSigint);
     const done = (value) => { clearTimeout(timer); process.removeListener('SIGINT', onSigint); resolve(value); };
+    let answered = false;
     server.on('request', async (req, res) => {
-      const u = new URL(req.url, 'http://127.0.0.1');
+      let u;
+      try { u = new URL(req.url, 'http://127.0.0.1'); } catch { res.writeHead(400, { connection: 'close' }); res.end(); return; }
       if (req.method !== 'GET' || u.pathname !== '/callback') { res.writeHead(404, { connection: 'close' }); res.end(); return; }
       if (u.searchParams.get('state') !== state) { res.writeHead(400, { 'content-type': 'text/plain', connection: 'close' }); res.end('Invalid request'); return; }
+      if (answered) { res.writeHead(409, { connection: 'close' }); res.end(); return; } // il browser ha ricaricato la pagina
+      answered = true;
       if (u.searchParams.get('error')) { finish(res, 'cancelled'); done({ kind: 'cancelled' }); return; }
       try {
         const r = await api('/api/connect/token', { method: 'POST', body: { code: u.searchParams.get('code') || '', verifier } });

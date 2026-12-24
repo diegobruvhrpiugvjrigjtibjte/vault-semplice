@@ -116,7 +116,7 @@ da terminale e viceversa.
 
 - **Interfaccia interattiva** all'avvio (`vault` senza argomenti, o `vault start`):
   banner grande "Vault Semplice" + menu a scelta numerica.
-- **Installazione senza requisiti** (4.2.1): il pacchetto contiene già le dipendenze e lo script di installazione scarica Node.js da solo se manca; aggiornando, l'accesso all'account resta.
+- **Installazione senza requisiti** (4.2.2): il pacchetto contiene già le dipendenze e lo script di installazione scarica Node.js da solo se manca; aggiornando, l'accesso all'account resta.
 - **Account facoltativo** (4.2.0): la CLI funziona senza account. Con `vault login`
   colleghi il tuo account Vault Semplice dal browser e `vault account` mostra la tua
   attività come la dashboard del sito.

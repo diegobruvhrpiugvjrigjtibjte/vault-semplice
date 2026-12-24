@@ -1,6 +1,6 @@
 {
   "name": "vaultsemplice-cli",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "description": "Vault Explorer, archivi cifrati, cartelle, key file, compressione e strumenti avanzati per Vault Semplice",
   "bin": {
     "vault": "bin/vault.js"

@@ -8,6 +8,7 @@ const { getLevel, listLevels, algorithmText, levelLabel, DEFAULT_LEVEL } = requi
 const { generateRecapPdf } = require('./pdfRecap');
 const ui = require('./ui');
 const { t } = require('./i18n');
+const { safeFileName, freePath, writeFileSafe } = require('./safe');
 
 function mimeFromExt(filePath) {
   const ext = path.extname(filePath).toLowerCase();
@@ -19,17 +20,9 @@ function mimeFromExt(filePath) {
   return map[ext] || 'application/octet-stream';
 }
 
-/**
- * Nome di file sicuro preso dai metadati di un vault: solo il nome, senza cartelle,
- * cosi' un vault ricevuto da altri non puo' scrivere fuori dalla cartella corrente.
- */
-function safeFileName(name, fallback = 'output.bin') {
-  const base = path.basename(String(name || '').replace(/\\/g, '/')).replace(/[\u0000-\u001f<>:"|?*]/g, '_').trim();
-  return base && base !== '.' && base !== '..' ? base : fallback;
-}
-
 function readRequired(file) {
   if (!file || !fs.existsSync(file)) throw new Error(t('action.fileNotFound', { file }));
+  if (!fs.statSync(file).isFile()) throw new Error(t('action.notAFile', { file }));
   return fs.readFileSync(file);
 }
 
@@ -132,7 +125,7 @@ async function createVaultAction(opts) {
     const publicKeyText = readRequired(opts.publicKey).toString('utf8');
     const key = await vc.describePublicKey(publicKeyText);
     const container = await vc.encryptForPublicKey(bytes, fileName, mimeType, publicKeyText);
-    fs.writeFileSync(outPath, container);
+    writeFileSafe(outPath, container);
     const info = vc.inspectPostQuantum(container);
     account.record('create', 'pq');
     return { mode, outPath, pdfPath: null, bytesLength: bytes.length, label: `${info.algorithm} (VSVLT${info.version}PQ)`, keyId: key.keyId };
@@ -144,8 +137,9 @@ async function createVaultAction(opts) {
     if (layers !== undefined && (!Number.isSafeInteger(layers) || layers < 1 || layers > 1000)) throw new Error(t('action.invalidLayers'));
     const r = await vc.coreLockEncrypt(bytes, fileName, mimeType, recapPassword, { layerCount: layers, onProgress: progressPrinter() });
     const recapPath = opts.recapOutput || `${file}-core-lock.vsrecap`;
-    fs.writeFileSync(outPath, r.container);
-    fs.writeFileSync(recapPath, r.recap);
+    if (path.resolve(recapPath) === path.resolve(outPath)) throw new Error(t('action.samePath'));
+    writeFileSafe(recapPath, r.recap, { mode: 0o600 });
+    writeFileSafe(outPath, r.container);
     account.record('create', 'core');
     return { mode, outPath, recapPath, pdfPath: null, bytesLength: bytes.length, label: t('action.coreLockLabel', { layers: r.layerCount }) };
   }
@@ -159,7 +153,7 @@ async function createVaultAction(opts) {
     securityLevel: level.id,
     compat: Boolean(opts.compat),
   });
-  fs.writeFileSync(outPath, data);
+  writeFileSafe(outPath, data);
 
   let pdfPath = null;
   if (opts.generatePdf) {
@@ -182,6 +176,7 @@ async function openVaultAction(opts) {
   const bytes = readRequired(vaultFile);
   const { kind } = vc.detect(bytes);
   let result;
+  let countOpen = null;
 
   if (kind === 'post-quantum') {
     const keyPath = opts.privateKey || (await ui.ask(t('action.askPrivateKey')));
@@ -209,14 +204,20 @@ async function openVaultAction(opts) {
       const text = bytes.toString('utf8');
       const vault = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
       vault.openCount = Number(vault.openCount || 0) + 1;
-      fs.writeFileSync(vaultFile, JSON.stringify(vault));
+      const save = () => writeFileSafe(vaultFile, JSON.stringify(vault));
+      // Con un limite di aperture il conteggio si scrive prima di consegnare il contenuto. Senza limite e' solo
+      // informativo: un vault su un disco in sola lettura si deve poter aprire lo stesso.
+      if (Number(vault.maxOpens || r.meta.maxOpens || 0) > 0) save();
+      else countOpen = () => { try { save(); } catch { /* sola lettura */ } };
     }
   } else {
     throw new Error(t('crypto.unsupportedVault'));
   }
 
-  const outPath = opts.output || safeFileName(result.fileName);
-  fs.writeFileSync(outPath, result.bytes);
+  // Il nome viene da dentro il vault, che puo' arrivare da chiunque: senza -o non si sovrascrive mai un file esistente
+  const outPath = opts.output || freePath(safeFileName(result.fileName));
+  writeFileSafe(outPath, result.bytes);
+  if (countOpen) countOpen();
   account.record('open');
   return { kind, outPath };
 }
@@ -298,8 +299,8 @@ async function keygenAction(opts = {}) {
   }
   const password = opts.password || (await askNewPassword(t('keys.setPassword'), 10));
   const r = await vc.createKeyFiles(password);
-  fs.writeFileSync(publicPath, r.publicKeyText);
-  fs.writeFileSync(privatePath, r.privateKeyText, { mode: 0o600 });
+  writeFileSafe(privatePath, r.privateKeyText, { mode: 0o600 });
+  writeFileSafe(publicPath, r.publicKeyText);
   account.record('keys');
   return { publicPath, privatePath, keyId: r.keyId, algorithm: r.algorithm };
 }

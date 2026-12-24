@@ -46,6 +46,7 @@ async function guard(promise) {
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { writeFileSafe } = require('./safe');
 
 /**
  * Aperture contate su questo computer per i vault del formato 4 con un numero massimo di
@@ -65,9 +66,9 @@ function readOpenCounts() {
 function addOpen(id) {
   if (!id) return;
   const counts = readOpenCounts();
-  counts[id] = Number(counts[id] || 0) + 1;
+  Object.defineProperty(counts, id, { value: Number((Object.hasOwn(counts, id) && counts[id]) || 0) + 1, enumerable: true, configurable: true, writable: true });
   fs.mkdirSync(path.dirname(countsFile()), { recursive: true });
-  fs.writeFileSync(countsFile(), JSON.stringify(counts), { mode: 0o600 });
+  writeFileSafe(countsFile(), JSON.stringify(counts), { mode: 0o600 });
 }
 
 function asInput(vault) {
@@ -120,14 +121,29 @@ function vaultMeta(vault) {
 async function decryptVault(vault, password) {
   const input = asInput(vault);
   if (isSealed(input)) {
-    const r = await guard(engine.decryptPasswordVault(input, password, { usedOpensById: readOpenCounts() }));
+    const r = await guard(withPastedForms(password, (pw) => engine.decryptPasswordVault(input, pw, { usedOpensById: readOpenCounts() })));
     if (Number(r.meta.maxOpens) > 0) addOpen(r.meta.id);
     return { bytes: Buffer.from(r.bytes), meta: { ...r.meta, formatVersion: 4 }, version: 4, kind: r.kind };
   }
   const text = Buffer.isBuffer(input) || input instanceof Uint8Array ? Buffer.from(input).toString('utf8') : input;
-  const usedOpens = Number(JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).openCount || 0);
-  const r = await guard(engine.decryptPasswordVault(text, password, { usedOpens }));
+  let usedOpens = 0;
+  try { usedOpens = Number(JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)?.openCount || 0); } catch { /* lo segnala il motore */ }
+  const r = await guard(withPastedForms(password, (pw) => engine.decryptPasswordVault(text, pw, { usedOpens })));
   return { bytes: Buffer.from(r.bytes), meta: { ...r.meta, formatVersion: r.version }, version: r.version, kind: r.kind };
+}
+
+/**
+ * Fino alla versione 4.2.2 una password INCOLLATA insieme all'invio veniva salvata con l'invio dentro.
+ * Se la password data non apre, si prova anche quella forma: nessuno deve perdere i file di allora.
+ */
+async function withPastedForms(password, open) {
+  try { return await open(password); } catch (error) {
+    if (!['auth', 'unlock', 'recapPassword'].includes(error?.code) || !password || /[\r\n]$/.test(password)) throw error;
+    for (const end of ['\r', '\n', '\r\n']) {
+      try { return await open(password + end); } catch (other) { if (other?.code !== error.code) throw other; }
+    }
+    throw error;
+  }
 }
 
 /** Riconosce qualsiasi file di Vault Semplice dai suoi byte. */
@@ -156,7 +172,7 @@ function inspectPostQuantum(bytes) {
 }
 
 async function openPostQuantum(bytes, privateKeyText, password) {
-  const r = await guard(engine.openPostQuantum(bytes, privateKeyText, password));
+  const r = await guard(withPastedForms(password, (pw) => engine.openPostQuantum(bytes, privateKeyText, pw)));
   return { bytes: Buffer.from(r.bytes), meta: r.meta, version: r.version };
 }
 

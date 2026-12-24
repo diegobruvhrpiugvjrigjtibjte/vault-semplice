@@ -56,7 +56,8 @@ export function unb64(text, max = MAX_FILE + 64) {
   if (typeof text !== 'string') fail('invalid', 'Invalid data');
   const clean = text.replace(/\s+/g, '');
   if (clean.length > Math.ceil(max * 4 / 3) + 8 || !/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) fail('invalid', 'Invalid data');
-  const bin = atob(clean);
+  let bin;
+  try { bin = atob(clean); } catch { fail('invalid', 'Invalid data'); } // truncated text: not a multiple of 4
   if (bin.length > max) fail('invalid', 'Invalid data');
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
@@ -925,6 +926,10 @@ const RECAP_OUTRO = [
   'document to recover the original content.',
 ];
 
+// The document is read line by line: a line break inside a file name could look like one more layer and make
+// the vault impossible to open. The exact name is still inside the vault.
+const oneLine = (name) => name.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
+
 function recapLine(r) {
   const tag = `LAYER ${r.index}${r.index === 0 ? ' (MASTER)' : ''}`;
   if (r.algo === ALG_HYBRID) return `${tag} | ${ALG_HYBRID} | secretKey=${r.secretKey} | x25519SecretKey=${r.x25519SecretKey} | keyId=${r.keyId}`;
@@ -1008,7 +1013,7 @@ export async function coreLockEncryptV2(bytes, meta, recapPassword, options = {}
 
   const recapText = [
     '=== VAULT SEMPLICE — CORE LOCK 2 — DOCUMENTO DI RECUPERO / RECOVERY DOCUMENT ===', '',
-    `File originale / Original file: ${header.fileName}`,
+    `File originale / Original file: ${oneLine(header.fileName)}`,
     `Creato il / Created at: ${header.createdAt}`,
     `Contenitore / Container: ${containerId}`,
     `Numero di strati / Layer count: ${layerCount} (+1 strato master / +1 master layer)`, '',
@@ -1077,7 +1082,7 @@ export async function coreLockEncrypt(bytes, meta, recapPassword, options = {}) 
   const idHex = [...containerId].map((b) => b.toString(16).padStart(2, '0')).join('');
   const recapText = [
     '=== VAULT SEMPLICE — CORE LOCK 3 — DOCUMENTO DI RECUPERO / RECOVERY DOCUMENT ===', '',
-    `File originale / Original file: ${fileMeta.fileName}`,
+    `File originale / Original file: ${oneLine(fileMeta.fileName)}`,
     `Creato il / Created at: ${fileMeta.createdAt}`,
     `Contenitore / Container: ${idHex}`,
     `Numero di strati / Layer count: ${layerCount} (+1 strato master / +1 master layer)`, '',

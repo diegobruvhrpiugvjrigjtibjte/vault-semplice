@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('node:fs');
 const path = require('node:path');
 const ui = require('./ui');
 const actions = require('./actions');
@@ -9,6 +10,7 @@ const { promptPassword } = require('./prompt');
 const i18n = require('./i18n');
 const account = require('./account');
 const { t } = i18n;
+const { printable } = require('./safe');
 
 async function interactiveCreate() {
   const file = await ui.ask(t('interactive.askFileToEncrypt'));
@@ -85,7 +87,7 @@ async function interactiveLanguage() {
 
 function printVerifyResults(entries) {
   const results = arc.verifyEntries({ entries });
-  results.forEach((r) => console.log(`${r.ok ? '✓' : '✗'} ${r.name}`));
+  results.forEach((r) => console.log(`${r.ok ? '✓' : '✗'} ${printable(r.name)}`));
   const failed = results.filter((r) => !r.ok);
   if (failed.length) ui.error(t('explorer.verifyFailed', { count: failed.length }));
   else ui.success(t('explorer.verifyOk'));
@@ -165,9 +167,10 @@ async function interactiveExplorer() {
         ui.success(t('explorer.extracted', { count: extracted.length, dir }));
       } else if (choice === 'add') {
         const raw = await ui.ask(t('explorer.askFilesToAdd'));
-        const files = raw.split(' ').map((s) => s.trim()).filter(Boolean);
+        // un percorso con spazi si scrive fra virgolette; se la riga intera e' un file che esiste, vale quella
+        const files = fs.existsSync(raw) ? [raw] : (raw.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((s) => s.replace(/^(["'])(.*)\1$/, '$2')).filter(Boolean);
         if (files.length) {
-          opened.archive.entries.push(...arc.packEntries(files));
+          arc.addEntries(opened.archive, files);
           await maybeSave(t('explorer.added', { count: files.length }));
         }
       } else if (choice === 'remove') {
@@ -184,7 +187,7 @@ async function interactiveExplorer() {
         } else {
           const newName = await ui.ask(t('explorer.askRenameNew'));
           if (newName) {
-            entry.name = newName.replace(/\\/g, '/');
+            arc.renameEntry(opened.archive, oldName, newName);
             await maybeSave(t('explorer.renamed'));
           }
         }
@@ -241,6 +244,7 @@ async function interactiveTools() {
         const file = await ui.ask(t('tools.askVaultToRekey'));
         const opened = await arc.readArchive(file);
         const newPassword = await promptPassword(t('tools.askNewPassword'));
+        if (!newPassword) throw new Error(t('archive.emptyPassword'));
         await arc.writeArchive(file, opened.archive, arc.keyMaterial(newPassword), opened.vault);
         ui.success(t('tools.rekeyed'));
       }

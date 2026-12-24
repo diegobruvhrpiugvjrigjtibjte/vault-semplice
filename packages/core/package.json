@@ -1,6 +1,6 @@
 {
   "name": "@vaultsemplice/core",
-  "version": "4.3.1",
+  "version": "4.3.3",
   "description": "The Vault Semplice encryption engine for your own programs: password vaults (Argon2id + AES-256-GCM), hybrid post-quantum vaults (ML-KEM-1024 + X25519), Core Lock, Vault QR and the offline check of the commercial license.",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",

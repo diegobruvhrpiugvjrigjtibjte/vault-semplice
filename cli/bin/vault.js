@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { execSync } = require('node:child_process');
+const { execSync, execFileSync, spawn } = require('node:child_process');
 const { Command } = require('commander');
 const qr = require('../src/qr');
 const ui = require('../src/ui');
@@ -84,8 +84,8 @@ function runDoctor() {
     const nodeOk = checkNodeVersion();
     if (nodeOk) ui.success(t('doctor.node', { version: nodeVer }));
 
-    const npmVer = execSync('npm --version').toString().trim();
-    ui.success(t('doctor.npm', { version: npmVer }));
+    // npm non serve alla CLI: se non c'è non è un problema
+    try { ui.success(t('doctor.npm', { version: execSync('npm --version', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() })); } catch { /* non installato */ }
     ui.success(t('doctor.config', {
       path: CONFIG_FILE,
       state: fs.existsSync(CONFIG_FILE) ? t('doctor.configPresent') : t('doctor.configMissing'),
@@ -187,6 +187,8 @@ program
     account.setHints(state === 'on');
   });
 
+// Dopo un errore si imposta exitCode invece di chiudere con process.exit(): su Windows Node.js, chiuso mentre
+// Argon2 (WebAssembly) sta ancora liberando i suoi thread, a volte termina con un'"Assertion failed".
 /* ---------------- Vault: create / open / info ---------------- */
 
 program
@@ -207,6 +209,7 @@ program
   .action(async (file, opts) => {
     try {
       const level = getLevel(opts.security);
+      if (!/^\d{1,9}$/.test(String(opts.maxOpens).trim())) throw new Error(t('action.invalidMaxOpens'));
       const mode = opts.coreLock ? 'core-lock' : opts.publicKey ? 'post-quantum' : 'password';
       const result = await actions.createVaultAction({
         file,
@@ -229,7 +232,7 @@ program
       ui.info(t('qr.tip'));
     } catch (err) {
       ui.error(err.message);
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -256,7 +259,7 @@ program
       ui.success(t('action.fileRestored', { path: outPath }));
     } catch (err) {
       ui.error(err.message);
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -273,7 +276,7 @@ program
       console.log(t('keys.keyId', { keyId: r.keyId, algorithm: r.algorithm }));
     } catch (err) {
       ui.error(err.message);
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -285,7 +288,7 @@ program
       console.log(JSON.stringify(actions.infoVaultAction(vaultFile), null, 2));
     } catch (err) {
       ui.error(err.message);
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -314,7 +317,7 @@ program
       }
     } catch (err) {
       ui.error(t('update.error'));
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -324,16 +327,42 @@ program
   .action(() => {
     console.log(t('uninstall.removing'));
     try {
-      execSync('npm unlink -g vault', { stdio: 'inherit' });
-      if (fs.existsSync(CONFIG_DIR)) {
-        fs.rmSync(CONFIG_DIR, { recursive: true, force: true });
-      }
+      removeCli();
       ui.success(t('uninstall.success'));
     } catch (err) {
-      ui.error(t('uninstall.error'));
-      process.exit(1);
+      ui.error(`${t('uninstall.error')} ${err.message}`);
+      process.exitCode = 1;
     }
   });
+
+/** Toglie quello che install.sh / install.ps1 hanno messo: comando, programma, Node.js proprio, accesso e impostazioni. */
+function removeCli() {
+  if (path.basename(CONFIG_DIR) !== '.vault-cli') throw new Error(CONFIG_DIR);
+  const quiet = { stdio: 'ignore', windowsHide: true };
+  if (process.env.VAULT_CLI_NO_PATH !== '1') {
+    // installazioni vecchie fatte con npm link; se npm non c'è non c'è niente da togliere
+    try { execSync('npm rm -g vaultsemplice-cli', quiet); } catch { /* niente */ }
+  }
+  if (process.platform !== 'win32') {
+    const launcher = path.join(path.dirname(CONFIG_DIR), '.local', 'bin', 'vault');
+    try { if (fs.readFileSync(launcher, 'utf8').includes('install.sh')) fs.unlinkSync(launcher); } catch { /* non c'è */ }
+    fs.rmSync(CONFIG_DIR, { recursive: true, force: true });
+    return;
+  }
+  if (process.env.VAULT_CLI_NO_PATH !== '1') {
+    const script = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){[Environment]::SetEnvironmentVariable('Path',((($p -split ';')|Where-Object{$_ -and $_ -ne $env:VAULT_CLI_DIR}) -join ';'),'User')}";
+    try { execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { ...quiet, env: { ...process.env, VAULT_CLI_DIR: CONFIG_DIR } }); } catch { /* resta una voce del PATH senza effetto */ }
+  }
+  if (!fs.existsSync(CONFIG_DIR)) return;
+  // Node.js e vault.cmd possono essere in uso da questo stesso comando: il resto si toglie subito,
+  // quello che resta lo toglie un comando che parte appena questo è finito.
+  const busy = new Set(['runtime', 'vault.cmd']);
+  for (const name of fs.readdirSync(CONFIG_DIR)) if (!busy.has(name)) fs.rmSync(path.join(CONFIG_DIR, name), { recursive: true, force: true });
+  spawn('cmd.exe', ['/d', '/s', '/c', '"ping -n 3 127.0.0.1 >nul & rmdir /s /q "%VAULT_CLI_DIR%""'], {
+    detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true, cwd: path.dirname(CONFIG_DIR),
+    env: { ...process.env, VAULT_CLI_DIR: CONFIG_DIR },
+  }).unref();
+}
 
 program
   .command('doctor')
@@ -385,7 +414,7 @@ qrCmd
       await qr.createQr(opts);
     } catch (err) {
       ui.error(err.message);
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -399,7 +428,7 @@ qrCmd
       await qr.openQr(input, opts);
     } catch (err) {
       ui.error(err.message);
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
