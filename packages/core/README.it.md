@@ -17,10 +17,10 @@ Funziona con Node.js 20 o successivo, nei browser moderni, in Deno, Bun e Cloudf
 ## Installazione
 
 ```sh
-npm install @vaultsemplice/core
+npm install ./vaultsemplice-core-4.3.3.tgz
 ```
 
-Il pacchetto si scarica anche dal [portale sviluppatori](https://vaultsemplice.com/developers/account#downloads), con il suo SHA-256.
+Scarica il pacchetto dal [portale sviluppatori](https://vaultsemplice.com/developers/account#downloads), con un profilo professionale gratuito: la tua copia arriva con il suo SHA-256 e una firma personale. Non è su npm.
 
 ## Esempi
 

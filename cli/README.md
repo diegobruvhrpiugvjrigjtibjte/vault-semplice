@@ -255,7 +255,7 @@ Commands end with code `0` when they succeed and another number when they fail. 
 | `VAULT_NO_BROWSER=1` | Prints the sign-in address without opening the browser |
 | `NO_COLOR=1` | No colours, and Vault QR codes are not drawn in the terminal |
 
-To use the encryption inside your own program there is [`@vaultsemplice/core`](https://www.npmjs.com/package/@vaultsemplice/core).
+To put the encryption inside your own program there are the packages of the [developer portal](https://vaultsemplice.com/developers); for a product or service that makes money you need a [commercial license](https://vaultsemplice.com/license).
 
 ## License
 

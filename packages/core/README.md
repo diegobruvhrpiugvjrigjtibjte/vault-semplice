@@ -17,10 +17,10 @@ It runs on Node.js 20 or later, in modern browsers, Deno, Bun and Cloudflare Wor
 ## Install
 
 ```sh
-npm install @vaultsemplice/core
+npm install ./vaultsemplice-core-4.3.3.tgz
 ```
 
-The package is also available, with its SHA-256 checksum, in the [developer portal](https://vaultsemplice.com/developers/account#downloads).
+Download the package from the [developer portal](https://vaultsemplice.com/developers/account#downloads), with a free professional profile: your copy comes with its SHA-256 checksum and a personal signature. It is not on npm.
 
 ## Examples
 

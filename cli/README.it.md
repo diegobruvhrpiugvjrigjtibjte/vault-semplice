@@ -256,7 +256,7 @@ I comandi finiscono con codice `0` se riescono e con un altro numero se fallisco
 | `VAULT_NO_BROWSER=1` | Scrive l'indirizzo di accesso senza aprire il browser |
 | `NO_COLOR=1` | Niente colori, e i Vault QR non vengono disegnati nel terminale |
 
-Per usare la cifratura dentro un tuo programma c'è [`@vaultsemplice/core`](https://www.npmjs.com/package/@vaultsemplice/core).
+Per mettere la cifratura dentro un tuo programma ci sono i pacchetti del [portale sviluppatori](https://vaultsemplice.com/developers); per un prodotto o servizio che fa guadagnare serve una [licenza commerciale](https://vaultsemplice.com/license).
 
 ## Licenza
 
