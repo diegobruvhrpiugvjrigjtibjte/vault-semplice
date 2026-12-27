@@ -1,17 +1,56 @@
 {
-  "name": "vaultsemplice-cli",
-  "version": "4.2.2",
-  "description": "Vault Explorer, archivi cifrati, cartelle, key file, compressione e strumenti avanzati per Vault Semplice",
+  "name": "@vaultsemplice/cli",
+  "version": "4.2.3",
+  "description": "Vault Semplice for the terminal: encrypt files and folders into .vault files with a password (Argon2id + AES-256-GCM) or post-quantum keys (ML-KEM-1024 + X25519). English and Italian, no account needed.",
+  "keywords": [
+    "encryption",
+    "encrypt",
+    "decrypt",
+    "cli",
+    "terminal",
+    "vault",
+    "argon2id",
+    "aes-256-gcm",
+    "post-quantum",
+    "ml-kem",
+    "password",
+    "archive",
+    "qr-code",
+    "vault-semplice",
+    "cifratura"
+  ],
+  "homepage": "https://vaultsemplice.com/download/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice.git",
+    "directory": "cli"
+  },
+  "bugs": {
+    "url": "https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/issues",
+    "email": "info@vaultsemplice.com"
+  },
+  "author": "Diego Lacarbonara (https://vaultsemplice.com)",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "bin": {
-    "vault": "bin/vault.js"
+    "vault": "bin/vault.js",
+    "vaultsemplice": "bin/vault.js"
   },
   "files": [
     "bin",
     "src",
     "README.md",
+    "README.it.md",
+    "PRIVACY.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "PERMISSIONS.md",
+    "COMMERCIAL.md",
     "start.sh",
     "start.bat"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=18"
   },
@@ -22,6 +61,5 @@
     "commander": "^12.1.0",
     "figlet": "^1.13.0",
     "pdfkit": "^0.15.0"
-  },
-  "license": "PolyForm-Noncommercial-1.0.0"
+  }
 }

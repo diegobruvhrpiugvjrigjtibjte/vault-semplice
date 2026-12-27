@@ -1,295 +1,264 @@
-# Vault CLI 4.1 — Explorer & Archive Edition
+# Vault Semplice for the terminal
 
-## Novità v4.1: Vault QR
+Encrypt files and folders from the terminal. It makes the same `.vault` files as [vaultsemplice.com](https://vaultsemplice.com) and the Vault Semplice apps for Windows, macOS, Linux and Android, so a file encrypted here opens there, and the other way round.
 
-- **`vault qr create`**: mette un link, un testo breve o una rete Wi-Fi dentro un
-  normale QR code, cifrato con una password (Argon2id 64 MiB e AES-256-GCM, come i
-  vault con password). Il QR code viene disegnato nel terminale e si può salvare
-  come SVG, PNG o file `.vaultqr`.
-- **`vault qr open`**: apre un Vault QR dal suo link, dal codice o da un file
-  `.vaultqr`. Gli stessi codici si aprono nel sito, nelle app desktop e nell'app
-  Android (che si apre da sola quando inquadri il QR code).
-- Tolto il comando per caricare e scaricare file da un bucket cloud: non serviva e
-  si portava dietro una dipendenza grande. Le credenziali salvate da versioni
-  vecchie restano nel file di configurazione ma non vengono più usate né mostrate.
-- L'estrazione degli archivi non segue più collegamenti simbolici o junction nella
-  cartella di destinazione (correzione di sicurezza).
+**English** · [Italiano](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/cli/README.it.md) · [Web page](https://vaultsemplice.com/download/cli) · [Guides](https://documentation.vaultsemplice.com/?guide=cli) · [Privacy](#privacy) · [If something goes wrong](#if-something-goes-wrong)
 
-## Novità v4.0: formato 4, niente di leggibile nei file
+- Files are encrypted on your computer: no upload, and no account needed.
+- Passwords: Argon2id (64 MiB) and AES-256-GCM. Post-quantum keys: ML-KEM-1024 + X25519.
+- Works on Windows, macOS and Linux, in English and Italian.
 
-- **Vault con password, formato 4 (VSVLT4PW)**: nome, tipo, dimensione, date di
-  creazione e scadenza, aperture massime e livello sono **dentro la cifratura**.
-  Chi ha solo il file vede il tipo di vault e il costo di Argon2id, nient'altro.
-  Il contenuto è riempito fino alla misura Padmé (al massimo circa +12%), così
-  nemmeno la dimensione esatta è leggibile.
-- **Post-quantum formato 4 (VSVLT4PQ)**: anche il destinatario (l'impronta della
-  chiave) è cifrato. Una chiave sbagliata viene riconosciuta quando la sua capsula
-  non si apre.
-- **Core Lock 3**: il contenitore mostra solo un identificativo casuale; il
-  documento di recupero è un blocco cifrato senza nome del file, data o numero di
-  strati leggibili.
-- Il limite di aperture dei vault formato 4 si conta su questo computer
-  (`~/.vault-semplice/open-counts.json`): il file non viene mai riscritto.
-- `vault info` su un file formato 4 mostra il formato e "metadati cifrati".
-- **Apre tutti i formati precedenti**: formato 3, 2 e 1, VSVLT2PQ/VSVLT3PQ,
-  Core Lock 1 e 2. Le app uscite prima del formato 4 non aprono i file nuovi: vanno
-  aggiornate, oppure si crea il vault con `--compat` (formato 2).
+## Install
 
-## Novità v3.0: formato 3, stesso motore del sito
+You need [Node.js](https://nodejs.org) 18 or later. Check with `node --version`.
 
-La CLI usa ora lo stesso motore di cifratura del sito e delle app (`src/engine.cjs`,
-generato da `src/engine/vault-engine.mjs` del sito con `npm run build:cli-engine`).
-
-- **Vault con password, formato 3**: AES-256-GCM con chiave derivata da **Argon2id**
-  (64 MiB di memoria, 3/6/10 passaggi per standard/alta/massima). Tutti i metadati
-  (nome, scadenza, aperture massime, livello) sono autenticati: modificarne uno
-  rende il file non apribile.
-- **Apre tutti i formati**: formato 3, formato 2 e 1 di sito, CLI, app Windows,
-  desktop e Android (rispettando le iterazioni PBKDF2 scritte nel file: prima i vault
-  "alta" e "massima" della CLI 2.x non si aprivano sul sito), vecchi vault di testo,
-  vault **post-quantum** VSVLT2PQ (ML-KEM-768) e VSVLT3PQ (ML-KEM-1024 + X25519),
-  **Core Lock** 1 e 2.
-- **Post-quantum ibrido**: `vault keygen` crea una coppia di chiavi ML-KEM-1024 +
-  X25519; `vault create file --public-key chiave.vspub` cifra per quella chiave;
-  la chiave privata `.vspriv` è protetta da password (Argon2id).
-- **Core Lock 2**: `vault create file --core-lock` crea da 50 a 1000 strati scelti a
-  caso; il documento di recupero `.vsrecap` è cifrato con una password, quindi non
-  contiene più chiavi leggibili.
-- `--compat` crea un vault di formato 2 (PBKDF2 250.000 iterazioni), apribile anche
-  con le app installate prima del formato 3.
-- `vault open` non scrive più fuori dalla cartella corrente se il nome di file
-  dentro un vault ricevuto contiene percorsi (`../`).
-- Le app precedenti al formato 3 rispondono "file non riconosciuto" ai vault nuovi:
-  vanno aggiornate, oppure si crea il vault con `--compat`.
-
-## Novità v2.1
-
-- **Bilingue (English/Italiano)**: `vault lang en` / `vault lang it` cambia la lingua di
-  ogni comando, messaggio di errore e del PDF di riepilogo (prima solo una parte dei
-  comandi la rispettava). `--security` accetta anche gli alias inglesi (`high`,
-  `maximum`/`max`) oltre a `alta`/`massima`.
-- **Dashboard interattiva completa** (`vault` senza argomenti): "Vault Explorer" e
-  "Sicurezza e strumenti" non si limitano più a stampare un suggerimento — apri un
-  vault una sola volta (una password) e poi naviga, cerca, estrai, aggiungi/rinomina/
-  elimina file e verifichi l'integrità dal menu, con conferma prima di salvare le
-  modifiche; "Sicurezza e strumenti" genera password, calcola hash, lancia il
-  benchmark e cambia password a un vault direttamente dal menu.
-- `vault --version` ora legge sempre `package.json`: prima poteva mostrare un numero
-  diverso da quello reale del pacchetto installato.
-- Comandi come `vault hash`/`vault vaults` su un percorso inesistente ora mostrano un
-  errore chiaro invece di un errore tecnico di Node.
-
-## Nuovi comandi v2
-
-Tutti i comandi mantengono AES-256-GCM e aggiungono archivi compressi multi-file:
-
-```bash
-vault folder Documenti -o documenti.vault       # cifra una cartella intera
-vault pack foto.jpg contratto.pdf -o dati.vault # più file nello stesso vault
-vault list dati.vault                            # lista senza estrarre
-vault tree dati.vault                            # albero cartelle
-vault search dati.vault fattura                  # ricerca istantanea
-vault extract dati.vault -o ./ripristinati       # estrazione sicura
-vault add dati.vault altro.pdf                    # aggiunge file
-vault remove dati.vault Documenti/vecchio.txt    # elimina dal vault
-vault rename dati.vault vecchio.txt nuovo.txt    # rinomina nel vault
-vault verify dati.vault                           # verifica SHA-256 interna
-vault stats dati.vault                            # statistiche
-vault rekey dati.vault                            # cambia password
-vault folder Documenti -k chiave.key              # password + key file
-vault password -l 32                              # password avanzata
-vault hash documento.pdf                          # SHA-256 e SHA-512
-vault benchmark                                   # velocità AES/GZIP
-vault vaults .                                    # trova i vault
-vault secure-delete originale.pdf --yes           # cancellazione sicura
+```sh
+npm install -g @vaultsemplice/cli
+vault
 ```
 
-I vault singolo-file v1 restano apribili con `vault open`. I nuovi archivi v2
-usano compressione GZIP prima della cifratura, salvano hash individuali e
-bloccano percorsi di estrazione non sicuri.
+`vault` with no arguments opens a guided menu. If the computer already has another program called `vault`, use `vaultsemplice`: it is the same command.
 
-CLI da terminale per Vault Semplice, compatibile con i file `.vault` creati dal
-sito e dalle app (stesso motore, stesso formato). Un file creato sul sito si apre
-da terminale e viceversa.
+To try it without installing:
 
-## Novità di questa versione
-
-- **Interfaccia interattiva** all'avvio (`vault` senza argomenti, o `vault start`):
-  banner grande "Vault Semplice" + menu a scelta numerica.
-- **Installazione senza requisiti** (4.2.2): il pacchetto contiene già le dipendenze e lo script di installazione scarica Node.js da solo se manca; aggiornando, l'accesso all'account resta.
-- **Account facoltativo** (4.2.0): la CLI funziona senza account. Con `vault login`
-  colleghi il tuo account Vault Semplice dal browser e `vault account` mostra la tua
-  attività come la dashboard del sito.
-- **Aperture massime configurabili**: illimitate, 1, 2, 3, 4 o un numero
-  personalizzato.
-- **Scadenza** del vault (nessuna, 1/7/30 giorni o data personalizzata).
-- **Livelli di sicurezza** selezionabili: Standard, Alta, Massima (cambia i
-  passaggi di Argon2id). Ogni vault salva il proprio livello, quindi resta
-  apribile anche se in futuro i default cambiano.
-- **PDF di riepilogo** generabile alla fine della creazione di un vault (mai
-  con la password dentro, per sicurezza).
-- **Controllo automatico di Node.js**: gli script `start.sh` / `start.bat`
-  verificano che Node.js sia installato prima di avviare il programma; se
-  manca, aprono automaticamente la pagina di download.
-
-## Installazione
-
-Con un comando, senza installare altro prima:
-
-```bash
-# macOS e Linux (servono solo curl e tar, già presenti)
-curl -fsSL https://vaultsemplice.com/download/install.sh | bash
+```sh
+npx @vaultsemplice/cli
 ```
+
+### Without npm
+
+These commands also download Node.js if it is missing, and need no administrator rights.
 
 ```powershell
 # Windows (PowerShell)
 irm https://vaultsemplice.com/download/install.ps1 | iex
 ```
 
-Lo script:
-
-- scarica il pacchetto con le dipendenze già dentro (niente `npm install`, niente download da npm) e ne controlla lo SHA-256;
-- se Node.js 18 o più recente non c'è, scarica la versione LTS ufficiale da nodejs.org, ne controlla lo SHA-256 e la tiene in `~/.vault-cli/runtime`, solo per Vault CLI;
-- crea il comando `vault` senza sudo né diritti di amministratore (`~/.local/bin/vault` su macOS e Linux, `%USERPROFILE%\.vault-cli\vault.cmd` su Windows) e lo aggiunge al PATH;
-- quando aggiorni (`vault update`) sostituisce solo i file del programma: l'accesso all'account e le impostazioni restano.
-
-### Dal codice sorgente
-
-```bash
-cd vault-cli
-npm install
-npm link        # rende disponibile il comando "vault" ovunque nel terminale
+```sh
+# macOS and Linux
+curl -fsSL https://vaultsemplice.com/download/install.sh | bash
 ```
 
-Senza `npm link` puoi comunque usarlo con `node bin/vault.js ...`.
+You can also download the files yourself. They already contain everything except Node.js: extract the archive, then double-click `start.bat` on Windows or run `./start.sh` on macOS and Linux.
 
-### Avvio "doppio-click"
+| File | For | Checksum |
+|---|---|---|
+| [ZIP](https://vaultsemplice.com/download/vault-cli-aggiornato.zip) | Windows | [SHA-256](https://vaultsemplice.com/download/vault-cli-aggiornato.zip.sha256) |
+| [tar.gz](https://vaultsemplice.com/download/vault-cli-aggiornato.tar.gz) | macOS and Linux | [SHA-256](https://vaultsemplice.com/download/vault-cli-aggiornato.tar.gz.sha256) |
 
-Dallo ZIP estratto (che contiene già le dipendenze):
+### Update and remove
 
-- **macOS/Linux**: `./start.sh`
-- **Windows**: doppio-click su `start.bat`
-
-Questi script controllano se Node.js è presente (e se la versione è >= 18):
-se manca, aprono il browser sulla pagina di download ufficiale
-(`https://nodejs.org`) e si fermano, invece di andare in errore.
-
-## Interfaccia interattiva
-
-Lanciando `vault` senza argomenti (o `vault start`) parte il menu principale
-con un banner grande e un menu a scelta numerica: Crea un nuovo vault, Apri
-un vault, Info su un vault, Vault Explorer, Sicurezza e strumenti, Vault QR,
-Diagnostica sistema, Lingua, Esci.
-
-La creazione guidata (opzione 1) chiede in sequenza: file da cifrare,
-password, numero massimo di a## Account (facoltativo)
-
-La CLI funziona senza account: cifrare e aprire file non richiede nessun accesso.
-Se vuoi, puoi collegare il tuo account Vault Semplice:
-
-```bash
-vault login       # apre vaultsemplice.com nel browser: accedi e premi "Collega"
-vault signup      # come sopra, partendo da "Crea un account"
-vault account     # attività di oggi, 7 e 30 giorni, serie, calendario, livello, app collegate
-vault account --json
-vault whoami      # con che account è collegata la CLI
-vault logout      # scollega questo computer (il token viene revocato)
-vault hints off   # non suggerire più di accedere
+```sh
+vault update       # or: npm install -g @vaultsemplice/cli@latest
+vault uninstall    # or: npm uninstall -g @vaultsemplice/cli
 ```
 
-Come funziona: la CLI apre un piccolo server su 127.0.0.1 per una sola richiesta e
-il browser su `vaultsemplice.com/connect` con l'impronta di un segreto (PKCE). Dopo
-"Collega" il sito rimanda a quel server un codice usa e getta, che la CLI scambia con
-un token salvato in `~/.vault-cli/account.json` (leggibile solo dal tuo utente).
-All'account arrivano solo il tipo di azione (vault creato, aperto, chiavi) e il tipo
-di vault: mai file, nomi o password. Le app collegate si vedono e si scollegano anche
-dal sito, in Impostazioni > Account > Accesso e sicurezza.
+`vault uninstall` also deletes the settings and the account connection saved on this computer. Your `.vault` files are never touched.
 
-Variabili utili: `VAULT_NO_ACTIVITY=1` non manda l'attività; `VAULT_NO_BROWSER=1`
-stampa solo l'indirizzo da aprire (per i computer senza browser).
+## First steps
 
-ito di login o callback: la CLI lavora
-semplicemente in modalità gratuita.
-
-## Livelli di sicurezza
-
-```bash
-vault security-levels
+```sh
+vault create report.pdf            # asks for a password, writes report.pdf.vault
+vault open report.pdf.vault        # asks for the password, restores report.pdf
+vault folder Documents -o documents.vault
+vault list documents.vault
 ```
 
-| Livello  | Argon2id                  | Note                                         |
-|----------|---------------------------|----------------------------------------------|
-| standard | 64 MiB, 3 passaggi        | Uso quotidiano                               |
-| alta     | 64 MiB, 6 passaggi        | Doppio lavoro per ogni tentativo             |
-| massima  | 64 MiB, 10 passaggi       | Il più lento da aprire, massima resistenza   |
+There is no way to recover a lost password: nobody, including us, can open the file without it. Before deleting an original, open the vault once and check that the file is right.
 
-La memoria resta a 64 MiB in tutti i livelli, così anche un telefono apre i vault
-di qualsiasi livello.
+## All commands
 
-```bash
-vault create documento.pdf --security alta
+`vault --help` lists the commands and `vault create --help` shows the options of one command. File names with spaces go in quotes: `vault create "my file.pdf"`.
+
+### One file
+
+| Command | What it does |
+|---|---|
+| `vault create <file>` | Encrypts a file |
+| `vault open <vault>` | Restores the original file, whatever the kind of vault |
+| `vault info <vault>` | Shows the kind of vault without opening it. Name, size and dates stay encrypted |
+| `vault security-levels` | Lists the protection levels |
+
+Options of `vault create`:
+
+| Option | Meaning |
+|---|---|
+| `-o, --output <path>` | Name of the `.vault` file |
+| `-p, --password <password>` | Password in the command. It stays in the terminal history: better to leave it out and type it when asked |
+| `--security <level>` | `standard` (3 passes), `high` (6) or `maximum` (10) |
+| `--expires <date>` | Expiry, for example `2027-01-31T23:59:00Z` |
+| `--max-opens <n>` | Maximum number of opens, counted on each computer. `0` means no limit |
+| `--public-key <file.vspub>` | Post-quantum vault for the owner of that key |
+| `--core-lock` | Core Lock: many layers of encryption and a recovery document |
+| `--layers <n>` | Number of Core Lock layers, from 1 to 1000 |
+| `--recap-password <password>` | Password of the Core Lock recovery document |
+| `--recap-output <path>` | Where to save the recovery document |
+| `--compat` | Older format, for apps not updated for a long time |
+| `--pdf` | Also writes a summary PDF, without the password |
+
+Options of `vault open`:
+
+| Option | Meaning |
+|---|---|
+| `-o, --output <path>` | Where to write the restored file |
+| `-p, --password <password>` | Password of the vault |
+| `--private-key <file.vspriv>` | Private key, for post-quantum vaults |
+| `--key-password <password>` | Password of the private key |
+| `--recap <file>` | Recovery document, for Core Lock vaults |
+| `--recap-password <password>` | Password of the recovery document |
+
+### Folders and archives
+
+These commands accept `-p, --password` and `-k, --key-file <path>`. A key file is a second file needed together with the password: if you lose it, the archive cannot be opened.
+
+| Command | What it does |
+|---|---|
+| `vault folder <folder> -o <vault>` | Encrypts a whole folder |
+| `vault pack <files...> -o <vault>` | Puts several files in one vault |
+| `vault list <vault>` | Lists the contents |
+| `vault tree <vault>` | Shows the folder tree |
+| `vault search <vault> <text>` | Searches the file names |
+| `vault stats <vault>` | Number and size of the files |
+| `vault extract <vault> -o <folder>` | Extracts the files. `--filter <text>` takes only some of them |
+| `vault add <vault> <files...>` | Adds files |
+| `vault remove <vault> <name>` | Removes a file from the vault |
+| `vault rename <vault> <old> <new>` | Renames a file in the vault |
+| `vault verify <vault>` | Checks every file against its SHA-256 |
+| `vault rekey <vault>` | Changes the password. Also `--new-password` and `--new-key-file` |
+
+An archive holds about 380 MB at most.
+
+### Post-quantum keys and Core Lock
+
+```sh
+vault keygen -o my-key                                  # my-key.vspub to share, my-key.vspriv to keep
+vault create report.pdf --public-key my-key.vspub
+vault open report.pdf.vault --private-key my-key.vspriv
+
+vault create report.pdf --core-lock                     # also writes report.pdf-core-lock.vsrecap
+vault open report.pdf.vault --recap report.pdf-core-lock.vsrecap
 ```
 
-## Comandi vault (locali)
+`vault keygen` also accepts `-p, --password` (password of the private key, at least 10 characters) and `--force` (overwrites existing keys).
 
-```bash
-# Crea un .vault cifrato da un file qualsiasi
-vault create documento.pdf
-# -> chiede la password, produce documento.pdf.vault
+### Vault QR
 
-vault create documento.pdf -o segreto.vault -p "MiaPassword123!"
-vault create documento.pdf --expires 2026-12-31T23:59:00Z --max-opens 3
-vault create documento.pdf --security massima --pdf   # + PDF di riepilogo
+A normal QR code whose content opens only with a password.
 
-# Vedi i metadati di un .vault senza decifrarlo
-vault info segreto.vault
-
-# Decifra e ripristina il file originale (riconosce da solo il tipo di vault)
-vault open segreto.vault
-vault open segreto.vault -o /percorso/output.pdf -p "MiaPassword123!"
-
-# Vault compatibile con le app precedenti al formato 3
-vault create documento.pdf --compat
-
-# Post-quantum (ML-KEM-1024 + X25519)
-vault keygen -o mia-chiave                    # mia-chiave.vspub + mia-chiave.vspriv
-vault create documento.pdf --public-key mia-chiave.vspub
-vault open documento.pdf.vault --private-key mia-chiave.vspriv
-
-# Core Lock 2 (documento di recupero protetto da password)
-vault create documento.pdf --core-lock         # + documento.pdf-core-lock.vsrecap
-vault open documento.pdf.vault --recap documento.pdf-core-lock.vsrecap
+```sh
+vault qr create                                                    # guided
+vault qr create --link "https://example.com/doc" --png code.png --svg code.svg
+vault qr create --text "The gate code is 4815"
+vault qr create --wifi "Home" --wifi-password "network password" --security WPA --file home.vaultqr
+vault qr open home.vaultqr
 ```
 
-Se non passi `-p`, la password viene chiesta a terminale in modo nascosto
-(mascherata con `*`), non finisce mai negli history/log della shell.
+`vault qr create` also accepts `-p, --password` and `--no-terminal` (does not draw the code). `vault qr open` accepts a link, a code or a `.vaultqr` file, plus `-p, --password` and `--json`.
 
-## Vault QR
+### Tools
 
-Un Vault QR è un normale QR code con dentro un link, un testo breve o una rete
-Wi-Fi cifrati con una password. Chiunque può inquadrarlo; solo chi conosce la
-password vede cosa contiene. Formato: `VAULT-QR.md` nel motore di Vault Semplice.
+| Command | What it does |
+|---|---|
+| `vault password --length 32` | Generates a password. `--check <password>` measures one |
+| `vault hash <file>` | SHA-256 and SHA-512 of a file |
+| `vault vaults [folder]` | Lists the `.vault` files in a folder |
+| `vault benchmark` | Measures the speed of your computer |
+| `vault secure-delete <file> --yes` | Overwrites and deletes a file. On SSDs, and where backups exist, copies may remain |
 
-```bash
-# Crea (chiede cosa proteggere e la password, senza mostrarla)
-vault qr create
+### Program and account
 
-# Oppure tutto da riga di comando
-vault qr create --link "https://esempio.it/documento" --png qr.png --svg qr.svg
-vault qr create --text "Il codice del cancello è 4815"
-vault qr create --wifi "Casa Rossi" --wifi-password "password-della-rete" --file casa.vaultqr
+| Command | What it does |
+|---|---|
+| `vault` or `vault start` | Guided menu |
+| `vault lang en` / `vault lang it` | Language |
+| `vault doctor` | Checks the installation and shows how it was installed |
+| `vault status` · `vault config` | Version, folder and settings |
+| `vault update` · `vault uninstall` | Updates or removes the program |
+| `vault login` · `vault signup` | Connects a Vault Semplice account from the browser (optional) |
+| `vault account` | Your activity. `--json` prints it as data |
+| `vault whoami` · `vault logout` | Connected account; disconnects this computer |
+| `vault hints off` | Stops the occasional tip about signing in. `on` brings it back |
 
-# Apri: link, codice VQR1... o file .vaultqr
-vault qr open casa.vaultqr
-vault qr open "https://vaultsemplice.com/qr#VQR1...."
-vault qr open casa.vaultqr --json
+## If something goes wrong
+
+Start with `vault doctor`. It shows the Node.js version and which copy of the program is running.
+
+### While installing
+
+| Message | What to do |
+|---|---|
+| `npm: command not found`, `'npm' is not recognized` | Node.js is missing. Install the LTS version from [nodejs.org](https://nodejs.org) and open a new terminal, or use the command [without npm](#without-npm) |
+| `EACCES: permission denied` (macOS, Linux) | npm cannot write to its folder. Do not use `sudo`: follow [these steps](#eacces-on-macos-and-linux) |
+| `npm.ps1 cannot be loaded because running scripts is disabled` (Windows) | PowerShell blocks scripts. Use `npm.cmd install -g @vaultsemplice/cli`, then start the program with `vault.cmd`. The Command Prompt (`cmd`) does not have this limit |
+| `EEXIST: file already exists` | Another program already owns the name `vault`, often HashiCorp Vault. Do not use `--force`, which would replace it. Use `npx @vaultsemplice/cli` |
+| `EBADENGINE`, `Node.js … detected: Node.js 18 or newer is required` | Update Node.js from [nodejs.org](https://nodejs.org) |
+| `E404 Not Found` | Check the name, `@vaultsemplice/cli`, and that `npm config get registry` answers `https://registry.npmjs.org/` |
+| `ENOTFOUND`, `ETIMEDOUT`, `ECONNRESET` | npm cannot reach the internet. Try again; on a company network set the proxy with `npm config set https-proxy http://address:port` |
+| `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | A company network or an antivirus inspects connections. Ask for its certificate and set `NODE_EXTRA_CA_CERTS=/path/certificate.pem`. Do not turn off `strict-ssl` |
+| `EINTEGRITY` | Damaged download. Run `npm cache clean --force` and install again |
+| `npm warn deprecated …` | Only a warning about two libraries used for the summary PDF. The installation is fine |
+| `EPERM`, `EBUSY` (Windows) | A file is in use. Close the other terminals running `vault` and try again |
+
+#### EACCES on macOS and Linux
+
+```sh
+mkdir -p ~/.npm-global
+npm config set prefix ~/.npm-global
+echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.profile   # on macOS: ~/.zprofile
+export PATH="$HOME/.npm-global/bin:$PATH"
+npm install -g @vaultsemplice/cli
 ```
 
-- Il QR code contiene `https://vaultsemplice.com/qr#VQR1.<dati>`: la parte dopo
-  `#` non viene mai mandata a nessun server. Su Android con Vault Semplice installata
-  la fotocamera apre direttamente l'app.
-- Contenuto fino a 500 byte; password di almeno 10 caratteri. Chi fotografa il QR
-  code può provare password per tutto il tempo che vuole: usa una frase lunga e
-  dalla a parte, non insieme al QR code.
-- Un link viene mostrato con il nome del sito e l'indirizzo completo, senza
-  aprirlo: la password dice chi può leggerlo, non se il sito è sicuro.
+If you use nvm, skip this: nvm already has its own folder.
+
+### After installing
+
+| What happens | What to do |
+|---|---|
+| `vault: command not found`, `'vault' is not recognized` | Open a new terminal. If it still happens, run `npm prefix -g`: that folder on Windows, or its `bin` folder on macOS and Linux, must be in your `PATH` |
+| `vault` starts another program | Use `vaultsemplice` instead of `vault` |
+| `vault` disappeared after changing Node.js version with nvm | Each version has its own programs: run `npm install -g @vaultsemplice/cli` again |
+| `vault --version` shows an old version | There may be two copies. `vault doctor` shows the path of the one running; `where.exe vault` (Windows) or `which -a vault` (macOS, Linux) lists them all |
+
+### While using it
+
+| Message | What to do |
+|---|---|
+| `Wrong password or corrupted file` | Check capitals, keyboard layout and spaces at the end. If the password is right, the file changed: use another copy |
+| `Unsupported vault format` | The file was made by a newer version: `vault update` |
+| `Invalid or unrecognized .vault file` | It is not a vault, or the download or copy was cut short |
+| `The vault doesn't contain a valid v2 archive` | It holds a single file: use `vault open` instead of `list`, `extract` and the like |
+| `This private key is not the one the vault was made for` | Use the `.vspriv` file created together with the public key used to encrypt |
+| `This vault has expired`, `Maximum number of opens reached` | Whoever created the vault set that limit: ask them for a new one |
+| `Password too short` | At least 10 characters for private keys, recovery documents and Vault QR |
+| `Too much data for one archive` | Split the files into more archives |
+| The browser does not open with `vault login` | Copy the address shown in the terminal. The browser must be on the same computer |
+
+Still stuck? Write to info@vaultsemplice.com or open an [issue](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/issues) with the output of `vault doctor` and the error message. Remove your email address from the output, and never send passwords, private keys or recovery documents.
+
+## Privacy
+
+- Files, names and passwords stay on your computer. The program has no statistics or tracking.
+- Without an account, it connects to the internet only when you run `vault update`.
+- If you connect an account, it sends the kind of action (created, opened, keys) and the kind of vault, never files, names or passwords. `VAULT_NO_ACTIVITY=1` turns this off.
+- When you install with npm, your computer contacts the npm registry, which has its own [privacy policy](https://docs.npmjs.com/policies/privacy). We see only the total number of downloads.
+
+Details, saved files and how to delete them: [PRIVACY.md](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/cli/PRIVACY.md) · [privacy.vaultsemplice.com](https://privacy.vaultsemplice.com/apps)
+
+## Use in scripts
+
+Commands end with code `0` when they succeed and another number when they fail. `-p` passes the password without asking, but other programs on the computer can see it while the command runs.
+
+| Variable | Effect |
+|---|---|
+| `VAULT_NO_ACTIVITY=1` | Sends no activity to the connected account |
+| `VAULT_NO_BROWSER=1` | Prints the sign-in address without opening the browser |
+| `NO_COLOR=1` | No colours, and Vault QR codes are not drawn in the terminal |
+
+To use the encryption inside your own program there is [`@vaultsemplice/core`](https://www.npmjs.com/package/@vaultsemplice/core).
+
+## License
+
+This official program is free for everyone, also for work. The code is public, under the [PolyForm Noncommercial License 1.0.0](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/LICENSE) with [additional permissions](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/PERMISSIONS.md): putting it into a product or service that makes money needs a [commercial license](https://vaultsemplice.com/license).
+
+Vault Semplice is not related to HashiCorp Vault. Copyright 2026 Diego Lacarbonara.

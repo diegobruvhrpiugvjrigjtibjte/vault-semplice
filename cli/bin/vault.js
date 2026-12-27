@@ -12,11 +12,12 @@ const { runInteractiveMenu } = require('../src/interactive');
 const { registerAdvancedCommands } = require('../src/advanced');
 const i18n = require('../src/i18n');
 const account = require('../src/account');
+const { PACKAGE, ROOT, installKind } = require('../src/install');
 const { t } = i18n;
 
 // Single source of truth for the version: package.json (previously a second,
 // hand-maintained VERSION constant lived here and drifted out of sync with
-// it -- `vault --version` and `npm view vaultsemplice-cli version` could
+// it -- `vault --version` and `npm view @vaultsemplice/cli version` could
 // disagree).
 const VERSION = require('../package.json').version;
 const CONFIG_DIR = path.join(process.env.HOME || process.env.USERPROFILE, '.vault-cli');
@@ -86,6 +87,7 @@ function runDoctor() {
 
     // npm non serve alla CLI: se non c'è non è un problema
     try { ui.success(t('doctor.npm', { version: execSync('npm --version', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() })); } catch { /* non installato */ }
+    ui.success(t('doctor.install', { how: t(`install.${installKind()}`), path: ROOT }));
     ui.success(t('doctor.config', {
       path: CONFIG_FILE,
       state: fs.existsSync(CONFIG_FILE) ? t('doctor.configPresent') : t('doctor.configMissing'),
@@ -309,14 +311,18 @@ program
   .action(() => {
     console.log(t('update.checking'));
     const isWindows = process.platform === 'win32';
+    const kind = installKind();
+    if (kind === 'npx' || kind === 'local') { ui.info(t(`update.${kind}`)); return; }
     try {
-      if (isWindows) {
+      if (kind === 'npm') {
+        execSync(`npm install -g ${PACKAGE}@latest`, { stdio: 'inherit' });
+      } else if (isWindows) {
         execSync('irm https://vaultsemplice.com/download/install.ps1 | iex', { stdio: 'inherit', shell: 'powershell.exe' });
       } else {
         execSync('curl -fsSL https://vaultsemplice.com/download/install.sh | bash', { stdio: 'inherit' });
       }
     } catch (err) {
-      ui.error(t('update.error'));
+      ui.error(t(kind === 'npm' ? 'update.errorNpm' : 'update.error'));
       process.exitCode = 1;
     }
   });
@@ -325,15 +331,26 @@ program
   .command('uninstall')
   .description(t('desc.uninstall'))
   .action(() => {
+    const kind = installKind();
+    if (kind === 'npx' || kind === 'local') { ui.info(t(`uninstall.${kind}`)); return; }
     console.log(t('uninstall.removing'));
     try {
-      removeCli();
+      if (kind === 'npm') removeNpmCli();
+      else removeCli();
       ui.success(t('uninstall.success'));
     } catch (err) {
       ui.error(`${t('uninstall.error')} ${err.message}`);
       process.exitCode = 1;
     }
   });
+
+/** Installata con npm: toglie il pacchetto, poi accesso e impostazioni (non se in ~/.vault-cli c'è anche la versione di install.sh / install.ps1). */
+function removeNpmCli() {
+  execSync(`npm uninstall -g ${PACKAGE}`, { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
+  if (fs.existsSync(path.join(CONFIG_DIR, 'bin', 'vault.js'))) return;
+  for (const name of ['account.json', 'config.json', 'lang']) fs.rmSync(path.join(CONFIG_DIR, name), { force: true });
+  try { fs.rmdirSync(CONFIG_DIR); } catch { /* non c'è o contiene altro */ }
+}
 
 /** Toglie quello che install.sh / install.ps1 hanno messo: comando, programma, Node.js proprio, accesso e impostazioni. */
 function removeCli() {

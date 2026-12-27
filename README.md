@@ -20,7 +20,7 @@
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.2.zip"><img src="https://img.shields.io/badge/CLI-4.2.2-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.2.2"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.3.zip"><img src="https://img.shields.io/badge/CLI-4.2.3-5b21b6?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI 4.2.3"></a>
 </p>
 
 <p align="center"><img src="assets/terminal.svg" alt="Creating and opening a vault from the terminal" width="100%"></p>
@@ -85,7 +85,7 @@ edited: Wrong password or modified file
 | macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-macos-apple-silicon.tar.gz) |
 | macOS Intel | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-macos-intel.tar.gz) |
 | Linux | [x64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-linux-x64.tar.gz) · [ARM64 .tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.3.3-linux-arm64.tar.gz) |
-| Command line (Node.js 20+) | [CLI 4.2.2 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.2.zip) |
+| Command line (Node.js 18+) | [CLI 4.2.3 .zip](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-CLI-4.2.3.zip) |
 | Browser | [vaultsemplice.com](https://vaultsemplice.com) |
 
 The programs are the same as on the [download page](https://vaultsemplice.com/download). To check a file, compare its SHA-256 with [SHA256SUMS.txt](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/SHA256SUMS.txt). The desktop apps are version 4.3.0, in English and Italian, and work offline without an account. Since 4.3.0 the apps and the CLI can optionally connect your Vault Semplice account from the browser, to show your activity like the website dashboard; only the kind of action and of vault is sent, never files, names or passwords. On Windows the installer takes a few seconds, needs no administrator rights and can be removed from Settings > Apps. On macOS, extract the archive and double-click `INSTALLA-macOS.command`; on Linux, extract it and run `./install.sh`. The installers are not signed yet, so Windows and macOS may show a warning: the [apps guide](https://documentation.vaultsemplice.com/?guide=apps) and the [Windows guide](https://documentation.vaultsemplice.com/?guide=windows-security) explain it.
@@ -102,6 +102,12 @@ curl -fsSL https://vaultsemplice.com/download/install.sh | bash      # macOS and
 
 ```powershell
 irm https://vaultsemplice.com/download/install.ps1 | iex             # Windows
+```
+
+With Node.js 18 or later it also installs from npm, as [`@vaultsemplice/cli`](https://www.npmjs.com/package/@vaultsemplice/cli):
+
+```bash
+npm install -g @vaultsemplice/cli
 ```
 
 The two scripts are in [cli/install](cli/install). From the source code:
@@ -152,7 +158,7 @@ The password is asked on screen and hidden. Run `vault` with no arguments for th
 | `vault password -l 32` · `vault hash <file>` · `vault benchmark` | tools |
 | `vault qr create` · `vault qr open` | Vault QR: a link, a note or a Wi-Fi network inside a QR code encrypted with a password ([format](docs/VAULT-QR.md)) |
 
-The complete guide, in Italian, is in [cli/README.md](cli/README.md).
+The complete guide, with every option, the common errors and the privacy notes, is in [cli/README.md](cli/README.md) (also [in Italian](cli/README.it.md)).
 
 </details>
 
