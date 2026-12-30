@@ -74,7 +74,7 @@ test('license check: a key signed with a test key, then altered, expired and unk
 test('package exports hardening bounds and applies policy through public APIs',async()=>{
  assert.equal(core.MIN_NEW_PASSWORD,10);
  assert.ok(core.MAX_SEALED_CONTAINER>core.MAX_FILE);
- assert.equal(core.VaultQr.MAX_CODE_BYTES,559);
+ assert.equal(core.VaultQr.MAX_CODE_BYTES,2063);
  await assert.rejects(core.encryptPasswordVault(new Uint8Array(1),{name:'a'},'x'),{code:'weakPassword'});
  const sealed=await core.encryptPasswordVault(new Uint8Array(1),{name:'a'},'test long passphrase',{expiresAt:'2030-01-01T00:00:00Z'});
  await assert.rejects(core.openAny(sealed,{password:'test long passphrase',now:new Date('2031-01-01')}),{code:'expired'});
