@@ -6,9 +6,10 @@ on:
     inputs:
       url: { description: Temporary address of the zip with the files, required: true }
       tag: { description: Tag of the draft release, required: true }
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   files:
+    permissions: { contents: write }
     runs-on: ubuntu-24.04
     steps:
       - env:
