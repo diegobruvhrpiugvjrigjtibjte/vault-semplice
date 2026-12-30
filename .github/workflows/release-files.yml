@@ -1,26 +1,33 @@
-# Puts files that were already built on GitHub in a draft release, without passing through a personal computer.
-# Every file must match the SHA256SUMS.txt that is already in the release.
+# Puts files that are already on GitHub in a draft release, without passing through a personal computer:
+# from the zip of a build (url) or from an earlier release (from), for the files that do not change.
+# Every file must match the SHA256SUMS.txt that is already in the draft.
 name: release-files
 on:
   workflow_dispatch:
     inputs:
-      url: { description: Temporary address of the zip with the files, required: true }
+      url: { description: Temporary address of the zip with the files, required: false }
+      from: { description: Tag of an earlier release to copy the unchanged files from, required: false }
       tag: { description: Tag of the draft release, required: true }
 permissions: { contents: read }
 jobs:
   files:
-    permissions: { contents: write }
     runs-on: ubuntu-24.04
+    permissions: { contents: write }
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           URL: ${{ inputs.url }}
+          FROM: ${{ inputs.from }}
           TAG: ${{ inputs.tag }}
         run: |
-          echo "::add-mask::$URL"
-          curl -fsSL --retry 3 -o files.zip "$URL"
-          unzip -q files.zip -d files
+          mkdir files
           gh release download "$TAG" -p SHA256SUMS.txt
+          if [ -n "$URL" ]; then echo "::add-mask::$URL"; curl -fsSL --retry 3 -o files.zip "$URL"; unzip -q files.zip -d files; fi
+          if [ -n "$FROM" ]; then
+            gh release view "$FROM" --json assets -q '.assets[].name' | grep '^VaultSemplice-' | while read -r f; do
+              if grep -qF "  $f" SHA256SUMS.txt; then gh release download "$FROM" -p "$f" -D files; fi
+            done
+          fi
           cd files
-          for f in VaultSemplice-*; do grep -F "  $f" ../SHA256SUMS.txt | sha256sum -c -; gh release upload "$TAG" "$f"; done
+          for f in VaultSemplice-*; do grep -F "  $f" ../SHA256SUMS.txt | sha256sum -c -; gh release upload "$TAG" "$f" --clobber; done
