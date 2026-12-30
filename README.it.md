@@ -16,7 +16,7 @@
 **Vault Semplice** trasforma qualsiasi file in un `.vault` che si apre solo con la tua password o la tua chiave privata. In questo repository c’è il codice che crea e apre quei file: leggilo, eseguilo, provalo, usalo.
 
 <p align="center">
-  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.8.4-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.8.4-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.8.4"></a>
+  <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.8.5-Android.apk"><img src="https://img.shields.io/badge/Android-APK%201.8.5-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK 1.8.5"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.4.0-Windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.4.0-macos-apple-silicon.tar.gz"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple silicon"></a>
   <a href="https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.4.0-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-x64-fcc624?style=for-the-badge&logo=linux&logoColor=white" alt="Linux x64"></a>
@@ -79,7 +79,7 @@ edited: Wrong password or modified file
 
 | Sistema | Scarica |
 |---|---|
-| Android | [APK 1.8.4](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.8.4-Android.apk) |
+| Android | [APK 1.8.5](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-1.8.5-Android.apk) |
 | Windows x64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.4.0-Windows-x64-setup.exe) |
 | Windows ARM64 | [setup .exe](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.4.0-Windows-ARM64-setup.exe) |
 | macOS Apple silicon | [.tar.gz](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/releases/latest/download/VaultSemplice-4.4.0-macos-apple-silicon.tar.gz) |
@@ -248,15 +248,15 @@ L'interfaccia del sito, gli account e i backup non fanno parte di questo reposit
 
 ## Schermate
 
-Le immagini del programma desktop e dell'installatore sono della versione 2.2. La versione attuale usa ML-KEM-1024 + X25519, può collegare un account (facoltativo) e ha la licenza descritta [sotto](#licenza).
+Le immagini del programma desktop e dell'installatore sono della versione 4.4.0.
 
 | Sito | Desktop |
 |---|---|
-| <img src="assets/screenshot-web.png" alt="Creare o aprire un vault sul sito" width="420"> | <img src="assets/screenshot-desktop-it.png" alt="Vault Semplice 2.2 per Windows: home" width="420"> |
+| <img src="assets/screenshot-web-it.png" alt="Creare o aprire un vault sul sito" width="420"> | <img src="assets/screenshot-desktop-it.png" alt="Vault Semplice 4.4 per Windows: home" width="420"> |
 
 | Desktop: crea un vault | Desktop: tema scuro | Installatore Windows |
 |---|---|---|
-| <img src="assets/screenshot-desktop-create-it.png" alt="Creare un vault in tre passi" width="280"> | <img src="assets/screenshot-desktop-dark.png" alt="Aprire un vault con il tema scuro" width="280"> | <img src="assets/screenshot-installer-it.png" alt="L'installatore Windows, in inglese o italiano" width="280"> |
+| <img src="assets/screenshot-desktop-create-it.png" alt="Creare un vault in tre passi" width="280"> | <img src="assets/screenshot-desktop-dark-it.png" alt="Aprire un vault con il tema scuro" width="280"> | <img src="assets/screenshot-installer-it.png" alt="L'installatore Windows, in inglese o italiano" width="280"> |
 
 ## Contribuire
 

@@ -12,11 +12,11 @@ You may download, install and use the official, unmodified Vault Semplice progra
 
 ## 2. Anyone may check the code
 
-Anyone, including companies and security firms, may read, build, run and test this code to check its security and that the programs do what they promise, and may publish the results. Please report security problems privately first, as described in [SECURITY.md](SECURITY.md).
+Anyone, including companies and security firms, may read, build, run and test this code to check its security and that the programs do what they promise, and may publish the results. Please report security problems privately first, as described in [SECURITY.md](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/SECURITY.md).
 
 ## 3. The file format is open
 
-The descriptions of the file formats in [docs](docs) (FORMAT.md, FORMAT-3.md, FORMAT-4.md, VAULT-QR.md) and the sample files in [tests/vectors](tests/vectors) may also be used under the [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) license: anyone may write their own program that reads and writes these files, for any purpose, as long as they credit Vault Semplice. This permission covers the format descriptions and the sample files, not the code of this repository.
+The descriptions of the file formats in [docs](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/tree/main/docs) (FORMAT.md, FORMAT-3.md, FORMAT-4.md, VAULT-QR.md) and the sample files in [tests/vectors](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/tree/main/tests/vectors) may also be used under the [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) license: anyone may write their own program that reads and writes these files, for any purpose, as long as they credit Vault Semplice. This permission covers the format descriptions and the sample files, not the code of this repository.
 
 ## What still needs a commercial license
 
@@ -36,11 +36,11 @@ Puoi scaricare, installare e usare i programmi ufficiali di Vault Semplice, senz
 
 ## 2. Chiunque può controllare il codice
 
-Chiunque, anche aziende e società di sicurezza, può leggere, compilare, avviare e provare questo codice per controllarne la sicurezza e verificare che i programmi facciano quello che promettono, e può pubblicare i risultati. I problemi di sicurezza vanno segnalati prima in privato, come spiegato in [SECURITY.md](SECURITY.md).
+Chiunque, anche aziende e società di sicurezza, può leggere, compilare, avviare e provare questo codice per controllarne la sicurezza e verificare che i programmi facciano quello che promettono, e può pubblicare i risultati. I problemi di sicurezza vanno segnalati prima in privato, come spiegato in [SECURITY.md](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/SECURITY.md).
 
 ## 3. Il formato dei file è aperto
 
-Le descrizioni dei formati dei file in [docs](docs) (FORMAT.md, FORMAT-3.md, FORMAT-4.md, VAULT-QR.md) e i file campione in [tests/vectors](tests/vectors) si possono usare anche con la licenza [Creative Commons Attribuzione 4.0](https://creativecommons.org/licenses/by/4.0/deed.it): chiunque può scrivere un proprio programma che legge e scrive questi file, per qualsiasi scopo, citando Vault Semplice. Questo permesso vale per le descrizioni del formato e per i file campione, non per il codice di questo repository.
+Le descrizioni dei formati dei file in [docs](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/tree/main/docs) (FORMAT.md, FORMAT-3.md, FORMAT-4.md, VAULT-QR.md) e i file campione in [tests/vectors](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/tree/main/tests/vectors) si possono usare anche con la licenza [Creative Commons Attribuzione 4.0](https://creativecommons.org/licenses/by/4.0/deed.it): chiunque può scrivere un proprio programma che legge e scrive questi file, per qualsiasi scopo, citando Vault Semplice. Questo permesso vale per le descrizioni del formato e per i file campione, non per il codice di questo repository.
 
 ## Cosa richiede una licenza commerciale
 
