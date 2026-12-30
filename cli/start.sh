@@ -25,15 +25,15 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
-if [ "$NODE_MAJOR" -lt 18 ]; then
-  echo "Versione di Node.js troppo vecchia ($(node -v)). Serve la 18 o superiore."
+if [ "$NODE_MAJOR" -lt 22 ]; then
+  echo "Versione di Node.js troppo vecchia ($(node -v)). Serve la 22 o superiore."
   open_url "$DOWNLOAD_URL"
   exit 1
 fi
 
-if [ ! -d "$SCRIPT_DIR/node_modules" ]; then
+if ! (cd "$SCRIPT_DIR" && node -e 'for(const n of ["commander","figlet","pdfkit"])require.resolve(n)') >/dev/null 2>&1; then
   echo "Prima installazione: installo le dipendenze..."
-  (cd "$SCRIPT_DIR" && npm install)
+  (cd "$SCRIPT_DIR" && npm ci --ignore-scripts)
 fi
 
 exec node "$SCRIPT_DIR/bin/vault.js" "$@"

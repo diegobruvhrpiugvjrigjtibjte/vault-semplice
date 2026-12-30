@@ -57,7 +57,7 @@ test('normal extraction: subfolders, Unicode names, overwrite', () => {
     extractEntries({ entries: [entry('a.txt', 'uno'), entry('docs/città/b.txt', 'due')] }, out);
     assert.equal(fs.readFileSync(path.join(out, 'a.txt'), 'utf8'), 'uno');
     assert.equal(fs.readFileSync(path.join(out, 'docs', 'città', 'b.txt'), 'utf8'), 'due');
-    extractEntries({ entries: [entry('a.txt', 'tre')] }, out);
+    extractEntries({ entries: [entry('a.txt', 'tre')] }, out, '', { overwrite: true });
     assert.equal(fs.readFileSync(path.join(out, 'a.txt'), 'utf8'), 'tre');
   } finally { s.done(); }
 });

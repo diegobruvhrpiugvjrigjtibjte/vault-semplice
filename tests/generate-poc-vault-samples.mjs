@@ -6,16 +6,17 @@
 // timing for every step, per the audit's methodology requirement.
 //
 // Run: node tests/generate-poc-vault-samples.mjs
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webcrypto } from 'node:crypto';
 
 const { subtle } = webcrypto;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.join(__dirname, 'fixtures');
-import { mkdirSync } from 'node:fs';
-mkdirSync(OUT_DIR, { recursive: true });
+const OUT_DIR = mkdtempSync(path.join(tmpdir(), 'vault-synthetic-fixtures-'));
+console.log('Synthetic fixtures:', OUT_DIR);
+
 
 const KNOWN_PASSWORD = 'Password-Nota-Per-Il-Test-2026!';
 const KNOWN_CONTENT = 'Questo è il contenuto segreto del file di prova. Non contiene dati reali.';
@@ -83,11 +84,11 @@ console.log('');
 console.log('--- Vault v1 (formato pre-fix) ---');
 const v1 = await log('encryptVault(v1)', () => encryptVault(bytes, KNOWN_PASSWORD, 1));
 writeFileSync(path.join(OUT_DIR, 'sample-v1-legacy.vault'), JSON.stringify(v1, null, 2));
-console.log('scritto: tests/fixtures/sample-v1-legacy.vault');
+console.log('scritto nella directory temporanea: sample-v1-legacy.vault');
 
 const v1Tampered = { ...v1, maxOpens: 0, expiresAt: null };
 writeFileSync(path.join(OUT_DIR, 'sample-v1-legacy-TAMPERED.vault'), JSON.stringify(v1Tampered, null, 2));
-console.log('scritto: tests/fixtures/sample-v1-legacy-TAMPERED.vault (maxOpens e expiresAt alterati con un editor di testo, NESSUNA password richiesta per questo passo)');
+console.log('scritto nella directory temporanea: sample-v1-legacy-TAMPERED.vault (maxOpens e expiresAt alterati con un editor di testo, NESSUNA password richiesta per questo passo)');
 await log('decryptVault(v1Tampered, KNOWN_PASSWORD) -- deve riuscire (vulnerabile)', async () => {
   const out = await decryptVault(v1Tampered, KNOWN_PASSWORD);
   if (out !== KNOWN_CONTENT) throw new Error('contenuto inatteso');
@@ -98,11 +99,11 @@ console.log('');
 console.log('--- Vault v2 (formato con fix) ---');
 const v2 = await log('encryptVault(v2)', () => encryptVault(bytes, KNOWN_PASSWORD, 2));
 writeFileSync(path.join(OUT_DIR, 'sample-v2-fixed.vault'), JSON.stringify(v2, null, 2));
-console.log('scritto: tests/fixtures/sample-v2-fixed.vault');
+console.log('scritto nella directory temporanea: sample-v2-fixed.vault');
 
 const v2Tampered = { ...v2, maxOpens: 0, expiresAt: null };
 writeFileSync(path.join(OUT_DIR, 'sample-v2-fixed-TAMPERED.vault'), JSON.stringify(v2Tampered, null, 2));
-console.log('scritto: tests/fixtures/sample-v2-fixed-TAMPERED.vault (stessa manomissione)');
+console.log('scritto nella directory temporanea: sample-v2-fixed-TAMPERED.vault (stessa manomissione)');
 try {
   await log('decryptVault(v2Tampered, KNOWN_PASSWORD) -- deve fallire (fix attivo)', async () => {
     await decryptVault(v2Tampered, KNOWN_PASSWORD);

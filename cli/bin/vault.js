@@ -2,6 +2,8 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { readFileBounded, printable } = require('../src/safe');
 const { execSync, execFileSync, spawn } = require('node:child_process');
 const { Command } = require('commander');
 const qr = require('../src/qr');
@@ -20,14 +22,15 @@ const { t } = i18n;
 // it -- `vault --version` and `npm view @vaultsemplice/cli version` could
 // disagree).
 const VERSION = require('../package.json').version;
-const CONFIG_DIR = path.join(process.env.HOME || process.env.USERPROFILE, '.vault-cli');
+const CONFIG_DIR = path.join(process.env.HOME || process.env.USERPROFILE || os.homedir(), '.vault-cli');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
-const MIN_NODE_MAJOR = 18;
+const MIN_NODE_MAJOR = 22;
 
 function loadConfig() {
   if (fs.existsSync(CONFIG_FILE)) {
     try {
-      return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+      const data = JSON.parse(readFileBounded(CONFIG_FILE, 1024 * 1024).toString('utf8'));
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
     } catch {
       return {};
     }
@@ -35,7 +38,7 @@ function loadConfig() {
   return {};
 }
 
-const config = loadConfig();
+
 
 
 /* ---------------- Node.js version check ---------------- */
@@ -86,7 +89,7 @@ function runDoctor() {
     if (nodeOk) ui.success(t('doctor.node', { version: nodeVer }));
 
     // npm non serve alla CLI: se non c'è non è un problema
-    try { ui.success(t('doctor.npm', { version: execSync('npm --version', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() })); } catch { /* non installato */ }
+    try { ui.success(t('doctor.npm', { version: execSync('npm --version', { stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000, maxBuffer: 64 * 1024 }).toString().trim() })); } catch { /* non installato */ }
     ui.success(t('doctor.install', { how: t(`install.${installKind()}`), path: ROOT }));
     ui.success(t('doctor.config', {
       path: CONFIG_FILE,
@@ -96,8 +99,8 @@ function runDoctor() {
     const email = currentUserEmail();
     ui.info(email ? t('doctor.accountIn', { email }) : t('doctor.account'));
 
-    ui.success(t('doctor.permissions'));
-    ui.success(t('doctor.systemReady'));
+    fs.accessSync(ROOT, fs.constants.R_OK);
+    ui.info(t('doctor.basic'));
   } catch (err) {
     ui.error(t('doctor.problem', { message: err.message }));
   }
@@ -157,7 +160,7 @@ program
   .command('logout')
   .description(t('desc.logout'))
   .action(async () => {
-    await account.logout();
+    if (!(await account.logout())) process.exitCode = 1;
   });
 
 program
@@ -197,6 +200,7 @@ program
   .command('create <file>')
   .description(t('desc.create'))
   .option('-o, --output <path>', t('opt.output'))
+  .option('--overwrite', t('opt.overwrite'))
   .option('-p, --password <password>', t('opt.password'))
   .option('--expires <isoDate>', t('opt.expires'))
   .option('--max-opens <n>', t('opt.maxOpens'), '0')
@@ -208,19 +212,22 @@ program
   .option('--recap-password <password>', t('opt.recapPassword'))
   .option('--recap-output <path>', t('opt.recapOutput'))
   .option('--pdf', t('opt.pdf'))
-  .action(async (file, opts) => {
+  .action(async (file, opts, command) => {
     try {
       const level = getLevel(opts.security);
       if (!/^\d{1,9}$/.test(String(opts.maxOpens).trim())) throw new Error(t('action.invalidMaxOpens'));
+      if (opts.coreLock && opts.publicKey) throw new Error(t('action.oneMode'));
       const mode = opts.coreLock ? 'core-lock' : opts.publicKey ? 'post-quantum' : 'password';
       const result = await actions.createVaultAction({
         file,
         mode,
         output: opts.output,
+        overwrite: opts.overwrite === true,
         password: opts.password,
         expiresAt: opts.expires || null,
         maxOpens: Number(opts.maxOpens) || 0,
         securityLevelId: level.id,
+        securityExplicit: command.getOptionValueSource('security') === 'cli',
         compat: Boolean(opts.compat),
         publicKey: opts.publicKey,
         layers: opts.layers,
@@ -242,6 +249,7 @@ program
   .command('open <vaultFile>')
   .description(t('desc.open'))
   .option('-o, --output <path>', t('opt.outputOpen'))
+  .option('--overwrite', t('opt.overwrite'))
   .option('-p, --password <password>', t('opt.password'))
   .option('--private-key <file.vspriv>', t('opt.privateKey'))
   .option('--key-password <password>', t('opt.keyPassword'))
@@ -252,6 +260,7 @@ program
       const { outPath } = await actions.openVaultAction({
         vaultFile,
         output: opts.output,
+        overwrite: opts.overwrite === true,
         password: opts.password,
         privateKey: opts.privateKey,
         keyPassword: opts.keyPassword,
@@ -310,16 +319,14 @@ program
   .description(t('desc.update'))
   .action(() => {
     console.log(t('update.checking'));
-    const isWindows = process.platform === 'win32';
     const kind = installKind();
     if (kind === 'npx' || kind === 'local') { ui.info(t(`update.${kind}`)); return; }
     try {
       if (kind === 'npm') {
         execSync(`npm install -g ${PACKAGE}@latest`, { stdio: 'inherit' });
-      } else if (isWindows) {
-        execSync('irm https://vaultsemplice.com/download/install.ps1 | iex', { stdio: 'inherit', shell: 'powershell.exe' });
       } else {
-        execSync('curl -fsSL https://vaultsemplice.com/download/install.sh | bash', { stdio: 'inherit' });
+        ui.warn(t(kind === 'script' ? 'update.script' : 'update.source'));
+        process.exitCode = 1;
       }
     } catch (err) {
       ui.error(t(kind === 'npm' ? 'update.errorNpm' : 'update.error'));
@@ -333,6 +340,7 @@ program
   .action(() => {
     const kind = installKind();
     if (kind === 'npx' || kind === 'local') { ui.info(t(`uninstall.${kind}`)); return; }
+    if (kind !== 'script' && kind !== 'npm') { ui.warn(t('uninstall.source')); return; }
     console.log(t('uninstall.removing'));
     try {
       if (kind === 'npm') removeNpmCli();
@@ -393,8 +401,8 @@ program
   .description(t('desc.config'))
   .action(() => {
     // The cloud commands were removed in 4.1.0: credentials saved by older versions (key "r2") are not printed.
-    const { r2: _removedR2, ...shown } = loadConfig();
-    console.log(JSON.stringify(shown, null, 2));
+    const keys = Object.keys(loadConfig()).filter((k) => k !== 'r2');
+    console.log(JSON.stringify({ configuredKeys: keys, valuesHidden: true }, null, 2));
   });
 
 program
@@ -405,7 +413,7 @@ program
     console.log(t('status.platform', { platform: process.platform }));
     console.log(t('status.directory', { directory: CONFIG_DIR }));
     const email = currentUserEmail();
-    console.log(email ? t('status.accountIn', { email }) : t('status.account'));
+    console.log(email ? t('status.accountIn', { email: printable(email) }) : t('status.account'));
   });
 
 /* ---------------- Vault QR ---------------- */
@@ -426,6 +434,7 @@ qrCmd
   .option('--png <file.png>', t('opt.qrPng'))
   .option('--file <file.vaultqr>', t('opt.qrFile'))
   .option('--no-terminal', t('opt.qrNoTerminal'))
+  .option('--overwrite', t('opt.overwrite'))
   .action(async (opts) => {
     try {
       await qr.createQr(opts);
@@ -449,4 +458,4 @@ qrCmd
     }
   });
 
-program.parseAsync(process.argv);
+program.parseAsync(process.argv).catch((err) => { ui.error(err.message); process.exitCode = 1; });

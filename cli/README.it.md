@@ -10,7 +10,7 @@ Cifra file e cartelle dal terminale. Crea gli stessi file `.vault` di [vaultsemp
 
 ## Installazione
 
-Serve [Node.js](https://nodejs.org) 18 o più recente. Controlla con `node --version`.
+Serve [Node.js](https://nodejs.org) 22 o più recente. Controlla con `node --version`.
 
 ```sh
 npm install -g @vaultsemplice/cli
@@ -32,12 +32,16 @@ Questi comandi scaricano anche Node.js se manca, e non chiedono i diritti di amm
 
 ```powershell
 # Windows (PowerShell)
-irm https://vaultsemplice.com/download/install.ps1 | iex
+Invoke-WebRequest -Uri https://vaultsemplice.com/download/install.ps1 -OutFile install.ps1
+# leggi lo script prima di avviarlo
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 ```sh
 # macOS e Linux
-curl -fsSL https://vaultsemplice.com/download/install.sh | bash
+curl --proto '=https' -fsSLo install.sh https://vaultsemplice.com/download/install.sh
+# leggi lo script prima di avviarlo
+bash install.sh
 ```
 
 Puoi anche scaricare i file a mano. Contengono già tutto tranne Node.js: estrai l'archivio, poi fai doppio clic su `start.bat` su Windows oppure avvia `./start.sh` su macOS e Linux.
@@ -50,7 +54,7 @@ Puoi anche scaricare i file a mano. Contengono già tutto tranne Node.js: estrai
 ### Aggiornare e togliere
 
 ```sh
-vault update       # oppure: npm install -g @vaultsemplice/cli@latest
+vault update       # con npm; altrimenti ti dice come aggiornare
 vault uninstall    # oppure: npm uninstall -g @vaultsemplice/cli
 ```
 
@@ -95,7 +99,10 @@ Opzioni di `vault create`:
 | `--recap-password <password>` | Password del documento di recupero del Core Lock |
 | `--recap-output <percorso>` | Dove salvare il documento di recupero |
 | `--compat` | Formato vecchio, per app non aggiornate da tempo |
-| `--pdf` | Scrive anche un PDF di riepilogo, senza la password |
+| `--pdf` | Scrive anche un PDF di riepilogo, senza la password ma con nome, percorso e dimensione del file leggibili |
+| `--overwrite` | Sostituisce il file di destinazione se esiste già |
+
+`--expires`, `--max-opens`, `--security`, `--compat` e `--pdf` valgono solo per i vault con password: con `--public-key` o `--core-lock` il comando si ferma invece di ignorarle.
 
 Opzioni di `vault open`:
 
@@ -107,6 +114,7 @@ Opzioni di `vault open`:
 | `--key-password <password>` | Password della chiave privata |
 | `--recap <file>` | Documento di recupero, per i vault Core Lock |
 | `--recap-password <password>` | Password del documento di recupero |
+| `--overwrite` | Sostituisce il file indicato con `-o` se esiste già |
 
 ### Cartelle e archivi
 
@@ -120,7 +128,7 @@ Questi comandi accettano `-p, --password` e `-k, --key-file <percorso>`. Un file
 | `vault tree <vault>` | Mostra l'albero delle cartelle |
 | `vault search <vault> <testo>` | Cerca nei nomi dei file |
 | `vault stats <vault>` | Numero e dimensione dei file |
-| `vault extract <vault> -o <cartella>` | Estrae i file. `--filter <testo>` ne prende solo alcuni |
+| `vault extract <vault> -o <cartella>` | Estrae i file. `--filter <testo>` ne prende solo alcuni, `--overwrite` sostituisce i file già presenti |
 | `vault add <vault> <file...>` | Aggiunge file |
 | `vault remove <vault> <nome>` | Toglie un file dal vault |
 | `vault rename <vault> <vecchio> <nuovo>` | Rinomina un file nel vault |
@@ -160,7 +168,7 @@ vault qr open casa.vaultqr
 
 | Comando | Cosa fa |
 |---|---|
-| `vault password --length 32` | Genera una password. `--check <password>` ne misura una |
+| `vault password --length 32` | Genera una password. `--check` ne misura una, chiedendola |
 | `vault hash <file>` | SHA-256 e SHA-512 di un file |
 | `vault vaults [cartella]` | Elenca i file `.vault` di una cartella |
 | `vault benchmark` | Misura la velocità del computer |
@@ -192,7 +200,7 @@ Comincia da `vault doctor`: mostra la versione di Node.js e quale copia del prog
 | `EACCES: permission denied` (macOS, Linux) | npm non può scrivere nella sua cartella. Non usare `sudo`: segui [questi passi](#eacces-su-macos-e-linux) |
 | `npm.ps1 cannot be loaded because running scripts is disabled` («l'esecuzione di script è disabilitata», Windows) | PowerShell blocca gli script. Usa `npm.cmd install -g @vaultsemplice/cli`, poi avvia il programma con `vault.cmd`. Il Prompt dei comandi (`cmd`) non ha questo limite |
 | `EEXIST: file already exists` | Il nome `vault` è già di un altro programma, spesso HashiCorp Vault. Non usare `--force`, che lo sostituirebbe. Usa `npx @vaultsemplice/cli` |
-| `EBADENGINE`, `Node.js … rilevato: è richiesto Node.js 18 o superiore` | Aggiorna Node.js da [nodejs.org](https://nodejs.org) |
+| `EBADENGINE`, `Node.js … rilevato: è richiesto Node.js 22 o superiore` | Aggiorna Node.js da [nodejs.org](https://nodejs.org) |
 | `E404 Not Found` | Controlla il nome, `@vaultsemplice/cli`, e che `npm config get registry` risponda `https://registry.npmjs.org/` |
 | `ENOTFOUND`, `ETIMEDOUT`, `ECONNRESET` | npm non raggiunge internet. Riprova; in una rete aziendale imposta il proxy con `npm config set https-proxy http://indirizzo:porta` |
 | `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | Una rete aziendale o un antivirus controlla le connessioni. Chiedi il certificato e imposta `NODE_EXTRA_CA_CERTS=/percorso/certificato.pem`. Non spegnere `strict-ssl` |
@@ -231,7 +239,8 @@ Se usi nvm, salta questi passi: nvm ha già una cartella sua.
 | `Il vault non contiene un archivio v2 valido` | Contiene un solo file: usa `vault open` al posto di `list`, `extract` e simili |
 | `Questa chiave privata non è quella` | Usa il file `.vspriv` creato insieme alla chiave pubblica con cui è stato cifrato |
 | `Questo vault è scaduto`, `Numero massimo di aperture raggiunto` | Il limite l'ha messo chi ha creato il vault: chiedigliene uno nuovo |
-| `Password troppo corta` | Almeno 10 caratteri per chiavi private, documenti di recupero e Vault QR |
+| `Password troppo corta` | Ogni password nuova deve avere almeno 10 caratteri. I vault vecchi con una più corta si aprono ancora |
+| `Un altro comando sta aggiornando il conteggio delle aperture` | Aspetta l'altro comando. Se non ce n'è nessuno, elimina la cartella indicata nel messaggio |
 | `Troppi dati per un solo archivio` | Dividi i file in più archivi |
 | Con `vault login` il browser non si apre | Copia l'indirizzo che vedi nel terminale. Il browser deve essere sullo stesso computer |
 
@@ -240,7 +249,7 @@ Non basta? Scrivi a info@vaultsemplice.com o apri una [segnalazione](https://git
 ## Privacy
 
 - File, nomi e password restano sul tuo computer. Il programma non ha statistiche né tracciamento.
-- Senza account si collega a internet solo quando lanci `vault update`.
+- Senza account si collega a internet solo quando lanci `vault update` su una copia installata con npm.
 - Se colleghi un account, manda il tipo di azione (creato, aperto, chiavi) e il tipo di vault, mai file, nomi o password. `VAULT_NO_ACTIVITY=1` lo spegne.
 - Quando installi con npm, il tuo computer contatta il registro di npm, che ha la sua [informativa](https://docs.npmjs.com/policies/privacy). Noi vediamo solo il numero totale di download.
 
@@ -253,6 +262,7 @@ I comandi finiscono con codice `0` se riescono e con un altro numero se fallisco
 | Variabile | Effetto |
 |---|---|
 | `VAULT_NO_ACTIVITY=1` | Non manda attività all'account collegato |
+| `VAULT_ALLOW_LEGACY_PASSWORD_FORMS=1` | Solo per recuperare una chiave privata o un documento di recupero la cui password giusta viene rifiutata: prova anche accenti e invio finale come li salvavano le versioni vecchie. Poi creane uno nuovo |
 | `VAULT_NO_BROWSER=1` | Scrive l'indirizzo di accesso senza aprire il browser |
 | `NO_COLOR=1` | Niente colori, e i Vault QR non vengono disegnati nel terminale |
 

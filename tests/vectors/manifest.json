@@ -29,7 +29,8 @@
       "file": "pw-v1.vault",
       "kind": "password",
       "version": 1,
-      "password": "Vettore-Prova-2026!"
+      "password": "Vettore-Prova-2026!",
+      "note": "Historical version 1; metadata is not authenticated."
     },
     {
       "fileName": "vettore.txt",
@@ -66,7 +67,8 @@
       "kind": "post-quantum",
       "version": 2,
       "privateKey": "k768.vspriv",
-      "password": "Vettore-Prova-2026!"
+      "password": "Vettore-Prova-2026!",
+      "headerAuthenticated": true
     },
     {
       "fileName": "vettore.txt",
@@ -74,7 +76,9 @@
       "kind": "post-quantum",
       "version": 2,
       "privateKey": "k768.vspriv",
-      "password": "Vettore-Prova-2026!"
+      "password": "Vettore-Prova-2026!",
+      "headerAuthenticated": false,
+      "note": "Historical markerless V2 without authenticated metadata; expected legacy behavior."
     },
     {
       "fileName": "vettore.txt",
@@ -82,7 +86,8 @@
       "kind": "post-quantum",
       "version": 3,
       "privateKey": "hyb.vspriv",
-      "password": "Vettore-Prova-2026!"
+      "password": "Vettore-Prova-2026!",
+      "headerAuthenticated": true
     },
     {
       "fileName": "vettore.txt",
@@ -135,7 +140,8 @@
       "kind": "post-quantum",
       "version": 4,
       "privateKey": "hyb.vspriv",
-      "password": "Vettore-Prova-2026!"
+      "password": "Vettore-Prova-2026!",
+      "headerAuthenticated": true
     },
     {
       "fileName": "vettore.txt",
@@ -145,5 +151,6 @@
       "recap": "cl3.vsrecap",
       "password": "Vettore-Prova-2026!"
     }
-  ]
+  ],
+  "purpose": "Synthetic public regression vectors only; passwords and private keys are deliberately public test material."
 }

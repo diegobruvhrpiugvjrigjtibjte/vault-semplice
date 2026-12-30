@@ -38,13 +38,18 @@ function withAuthOptions(command) {
 // Password strength heuristic (0-100): length, then a bonus per character
 // class actually present, so "aaaaaaaaaaaaaaaa" still scores low.
 function strength(password) {
+  password = String(password ?? '').normalize('NFC');
+  // A deliberately conservative heuristic, not a measured entropy value.
   const lengthScore = Math.min(40, password.length * 3);
   const classScore = (/[a-z]/.test(password) ? 12 : 0)
     + (/[A-Z]/.test(password) ? 12 : 0)
     + (/\d/.test(password) ? 12 : 0)
     + (/[^\w]/.test(password) ? 16 : 0);
   const lengthBonus = password.length >= 16 ? 8 : 0;
-  return Math.min(100, lengthScore + classScore + lengthBonus);
+  const score = Math.min(100, lengthScore + classScore + lengthBonus);
+  const folded = password.toLowerCase();
+  if (!password || /^(.)\1+$/.test(password) || /^(.{1,32})\1+$/.test(folded) || /password|qwerty|123456|letmein|admin|welcome/.test(folded)) return Math.min(score, 25);
+  return score;
 }
 
 function generatePassword(length = 24) {
@@ -54,11 +59,14 @@ function generatePassword(length = 24) {
 
 function hashFile(filePath) {
   if (!fs.existsSync(filePath)) throw new Error(t('action.fileNotFound', { file: filePath }));
-  const data = fs.readFileSync(filePath);
-  return {
-    sha256: crypto.createHash('sha256').update(data).digest('hex'),
-    sha512: crypto.createHash('sha512').update(data).digest('hex'),
-  };
+  const fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK || 0));
+  try {
+    if (!fs.fstatSync(fd).isFile()) throw new Error(t('action.notAFile', { file: filePath }));
+    const sha256 = crypto.createHash('sha256'), sha512 = crypto.createHash('sha512');
+    const buf = Buffer.alloc(1024 * 1024);
+    for (let n; (n = fs.readSync(fd, buf, 0, buf.length, null)) > 0;) { sha256.update(buf.subarray(0, n)); sha512.update(buf.subarray(0, n)); }
+    return { sha256: sha256.digest('hex'), sha512: sha512.digest('hex') };
+  } finally { fs.closeSync(fd); }
 }
 
 function benchmark() {
@@ -88,15 +96,20 @@ function listVaultFiles(folder = '.') {
 function secureDelete(filePath) {
   const info = fs.lstatSync(filePath);
   if (!info.isFile()) throw new Error(t('action.notAFile', { file: filePath }));
-  const size = info.size;
-  const fd = fs.openSync(filePath, 'r+');
+  if (info.nlink !== 1) throw new Error(t('advanced.hardLinks'));
+  const fd = fs.openSync(filePath, fs.constants.O_RDWR | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
+    const opened = fs.fstatSync(fd);
+    if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== info.dev || opened.ino !== info.ino || opened.size !== info.size) throw new Error(t('advanced.changedWhileErasing'));
+    const size = opened.size;
     const chunk = 16 * 1024 * 1024;
     for (let done = 0; done < size; done += chunk) writeAll(fd, crypto.randomBytes(Math.min(chunk, size - done)));
     fs.fsyncSync(fd);
   } finally {
     fs.closeSync(fd);
   }
+  const final = fs.lstatSync(filePath);
+  if (!final.isFile() || final.nlink !== 1 || final.dev !== info.dev || final.ino !== info.ino) throw new Error(t('advanced.changedWhileErasing'));
   fs.unlinkSync(filePath);
 }
 
@@ -113,7 +126,7 @@ function warnSkipped(ui, skipped) {
 }
 
 function registerAdvancedCommands(program, ui) {
-  withAuthOptions(program.command('folder <folder>').description(t('advanced.folderDesc')).option('-o, --output <path>'))
+  withAuthOptions(program.command('folder <folder>').description(t('advanced.folderDesc')).option('-o, --output <path>').option('--overwrite', t('opt.overwrite')))
     .action(async (folder, opts) => {
       try {
         const result = await arc.createArchive([folder], opts);
@@ -122,7 +135,7 @@ function registerAdvancedCommands(program, ui) {
       } catch (error) { fail(ui, error); }
     });
 
-  withAuthOptions(program.command('pack <files...>').description(t('advanced.packDesc')).option('-o, --output <path>'))
+  withAuthOptions(program.command('pack <files...>').description(t('advanced.packDesc')).option('-o, --output <path>').option('--overwrite', t('opt.overwrite')))
     .action(async (files, opts) => {
       try {
         const result = await arc.createArchive(files, opts);
@@ -165,11 +178,11 @@ function registerAdvancedCommands(program, ui) {
       } catch (error) { fail(ui, error); }
     });
 
-  withAuthOptions(program.command('extract <vaultFile>').description(t('advanced.extractDesc')).option('-o, --output <dir>', t('opt.extractOutput'), '.').option('--filter <text>'))
+  withAuthOptions(program.command('extract <vaultFile>').description(t('advanced.extractDesc')).option('-o, --output <dir>', t('opt.extractOutput'), '.').option('--filter <text>').option('--overwrite', t('opt.overwriteExtract')))
     .action(async (vaultFile, opts) => {
       try {
         const opened = await arc.readArchive(vaultFile, opts.password, opts.keyFile);
-        const extracted = arc.extractEntries(opened.archive, opts.output, opts.filter);
+        const extracted = arc.extractEntries(opened.archive, opts.output, opts.filter, { overwrite: opts.overwrite === true });
         ui.success(t('archive.extracted', { count: extracted.length }));
       } catch (error) { fail(ui, error); }
     });
@@ -208,10 +221,10 @@ function registerAdvancedCommands(program, ui) {
     .action(async (vaultFile, opts) => {
       try {
         const opened = await arc.readArchive(vaultFile, opts.password, opts.keyFile);
-        const newPassword = opts.newPassword || await promptPassword(t('tools.askNewPassword'));
-        if (!newPassword) throw new Error(t('archive.emptyPassword'));
+        const newPassword = await arc.askNewPassword(opts.newPassword, t('tools.askNewPassword'));
         const newSecret = arc.keyMaterial(newPassword, opts.newKeyFile);
         await arc.writeArchive(vaultFile, opened.archive, newSecret, opened.vault);
+        if (opts.keyFile && !opts.newKeyFile) ui.warn(t('archive.keyFileDropped'));
         ui.success(t('archive.credentialsUpdated'));
       } catch (error) { fail(ui, error); }
     });
@@ -223,10 +236,12 @@ function registerAdvancedCommands(program, ui) {
     } catch (error) { fail(ui, error); }
   });
 
-  program.command('password').description(t('advanced.passwordDesc')).option('-l, --length <n>', t('opt.passwordLength'), '24').option('--check <password>').action((opts) => {
+  program.command('password').description(t('advanced.passwordDesc')).option('-l, --length <n>', t('opt.passwordLength'), '24').option('--check [password]', t('opt.passwordCheck')).action(async (opts) => {
     try {
-      const value = opts.check || generatePassword(Number(opts.length));
-      console.log(`${value}\n${t('tools.strength', { score: strength(value) })}`);
+      const checking = opts.check !== undefined;
+      const value = checking ? (opts.check === true ? await promptPassword(t('action.password')) : opts.check) : generatePassword(Number(opts.length));
+      if (!checking) console.log(value);
+      console.log(t('tools.strength', { score: strength(value) }));
     } catch (error) { fail(ui, error); }
   });
 
@@ -237,7 +252,7 @@ function registerAdvancedCommands(program, ui) {
 
   program.command('vaults [folder]').description(t('advanced.vaultsDesc')).action((folder) => {
     try {
-      listVaultFiles(folder).forEach((file) => console.log(file));
+      listVaultFiles(folder).forEach((file) => console.log(printable(file)));
     } catch (error) { fail(ui, error); }
   });
 

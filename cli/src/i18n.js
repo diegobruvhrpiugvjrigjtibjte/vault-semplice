@@ -2,13 +2,36 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CONFIG_DIR = path.join(process.env.HOME || process.env.USERPROFILE, '.vault-cli');
+const { homedir } = require('node:os');
+const { readFileBounded, writeFileSafe } = require('./safe');
+const CONFIG_DIR = path.join(homedir(), '.vault-cli');
 const LANG_FILE = path.join(CONFIG_DIR, 'lang');
 const SUPPORTED = ['en', 'it'];
 const DEFAULT_LANGUAGE = 'en';
 
 const strings = {
   en: {
+    'crypto.countsDamaged': "The file with the count of openings is damaged: {path}. Vaults with an opening limit stay closed until it is restored from a backup or removed.",
+    'opt.overwrite': "replace the output file if it already exists",
+    'opt.overwriteExtract': "replace files that already exist in the folder",
+    'opt.passwordCheck': "measures a password; without a value it is asked and stays hidden",
+    'doctor.basic': "Basic checks done. File permissions and vault contents were not checked.",
+    'action.oneMode': "Choose one kind of vault: --core-lock or --public-key",
+    'action.outputExists': "{path} already exists: choose another name with -o, or add --overwrite to replace it",
+    'action.folderNotFound': "Folder not found: {path}",
+    'action.folderNotWritable': "You cannot write in this folder: {path}",
+    'action.passwordOnlyOption': "{option} works only with password vaults: remove it, or do not use --public-key / --core-lock",
+    'action.coreLockOnlyOption': "{option} works only together with --core-lock",
+    'action.compatSecurity': "--compat always uses the settings of the old format: it cannot be combined with --security",
+    'action.expiryPast': "The expiry date is already past: the vault could never be opened",
+    'action.coreLockPaths': "Core Lock writes two files that belong together, and at least one of the two names is already taken. Choose new names with -o and --recap-output",
+    'crypto.countLocked': "Another command is updating the count of openings. If none is running, delete this folder and try again: {path}",
+    'archive.keyFileDropped': "The archive no longer needs the key file: now the password is enough. To keep one, use --new-key-file.",
+    'advanced.hardLinks': "This file has other names on the disk (hard links): erasing it would destroy them too",
+    'advanced.changedWhileErasing': "The file changed during the operation: check it before trying again",
+    'update.script': "To update, download the install script again and run it: the instructions are on https://vaultsemplice.com/download/cli. Settings and account stay as they are.",
+    'update.source': "This copy comes from an extracted archive or from the source code: download the new version from https://vaultsemplice.com/download/cli",
+    'uninstall.source': "This copy comes from an extracted archive or from the source code: to remove it, delete its folder.",
     'node.tooOld': 'Node.js {version} detected: Node.js {min} or newer is required.',
     'node.openingDownload': 'Opening the Node.js download page in your browser...',
     'node.manualDownload': 'Go to https://nodejs.org to download an up-to-date version.',
@@ -47,7 +70,7 @@ const strings = {
     'desc.create': 'Encrypts a file and creates a .vault (password, post-quantum or Core Lock)',
     'opt.output': 'output .vault file path',
     'opt.password': 'password (if omitted, it is asked securely)',
-    'opt.expires': 'ISO expiry date/time, e.g. 2026-12-31T23:59:00Z',
+    'opt.expires': 'ISO expiry date/time, e.g. 2030-12-31T23:59:00Z',
     'opt.maxOpens': 'maximum number of opens (0 = unlimited)',
     'opt.security': 'security level: standard | high | maximum',
     'opt.pdf': 'generate a summary PDF after creation',
@@ -150,7 +173,7 @@ const strings = {
     'menu.expiryDay': 'In 1 day',
     'menu.expiryDays': 'In {n} days',
     'menu.expiryCustom': 'Custom date...',
-    'menu.expiryAsk': 'Expiry date/time (e.g. 2026-12-31T23:59:00Z)',
+    'menu.expiryAsk': 'Expiry date/time (e.g. 2030-12-31T23:59:00Z)',
     'menu.securityTitle': 'Security level:',
     'prompt.chooseOption': 'Choose an option (number)',
     'prompt.invalidChoice': 'Invalid choice, try again.',
@@ -256,7 +279,7 @@ const strings = {
     'archive.skipped': '{count} item(s) skipped (links to folders, broken links or special files): {names}',
     'archive.tooLarge': 'Too much data for one archive (about 380 MB at most): split it into several archives',
     'action.notAFile': 'Not a file: {file}',
-    'action.samePath': 'The vault and the recovery document must be two different files',
+    'action.samePath': 'Two of the files you gave are the same file: input and output must all be different',
     'action.invalidMaxOpens': 'The maximum number of opens must be a whole number (0 = unlimited)',
     'tools.badLength': 'The length must be a whole number from 8 to 1024',
     'archive.notFoundInArchive': 'File not found',
@@ -380,6 +403,27 @@ const strings = {
     'pdf.passwordWarning': 'The password is NOT saved in this document for security reasons. Keep it separately (e.g. a password manager): without it, the .vault file cannot be recovered by anyone, not even by Vault Semplice.',
   },
   it: {
+    'crypto.countsDamaged': "Il file con il conteggio delle aperture è rovinato: {path}. I vault con un limite di aperture restano chiusi finché non lo ripristini da una copia o lo togli.",
+    'opt.overwrite': "sostituisce il file di destinazione se esiste già",
+    'opt.overwriteExtract': "sostituisce i file già presenti nella cartella",
+    'opt.passwordCheck': "misura una password; senza valore la chiede e resta nascosta",
+    'doctor.basic': "Controlli di base finiti. Permessi dei file e contenuto dei vault non sono stati controllati.",
+    'action.oneMode': "Scegli un solo tipo di vault: --core-lock oppure --public-key",
+    'action.outputExists': "{path} esiste già: scegli un altro nome con -o, oppure aggiungi --overwrite per sostituirlo",
+    'action.folderNotFound': "Cartella non trovata: {path}",
+    'action.folderNotWritable': "Non puoi scrivere in questa cartella: {path}",
+    'action.passwordOnlyOption': "{option} funziona solo con i vault con password: toglila, oppure non usare --public-key / --core-lock",
+    'action.coreLockOnlyOption': "{option} funziona solo insieme a --core-lock",
+    'action.compatSecurity': "--compat usa sempre le impostazioni del formato vecchio: non si può unire a --security",
+    'action.expiryPast': "La data di scadenza è già passata: il vault non si potrebbe mai aprire",
+    'action.coreLockPaths': "Core Lock scrive due file che vanno insieme, e almeno uno dei due nomi è già occupato. Scegli nomi nuovi con -o e --recap-output",
+    'crypto.countLocked': "Un altro comando sta aggiornando il conteggio delle aperture. Se non ce n'è nessuno in corso, elimina questa cartella e riprova: {path}",
+    'archive.keyFileDropped': "L'archivio non richiede più il file chiave: ora basta la password. Per tenerne uno usa --new-key-file.",
+    'advanced.hardLinks': "Questo file ha altri nomi sul disco (hard link): cancellarlo distruggerebbe anche quelli",
+    'advanced.changedWhileErasing': "Il file è cambiato durante l'operazione: controllalo prima di riprovare",
+    'update.script': "Per aggiornare scarica di nuovo lo script di installazione e avvialo: le istruzioni sono su https://vaultsemplice.com/download/cli. Impostazioni e account restano come sono.",
+    'update.source': "Questa copia viene da un archivio estratto o dal codice sorgente: scarica la versione nuova da https://vaultsemplice.com/download/cli",
+    'uninstall.source': "Questa copia viene da un archivio estratto o dal codice sorgente: per toglierla elimina la sua cartella.",
     'node.tooOld': 'Node.js {version} rilevato: è richiesto Node.js {min} o superiore.',
     'node.openingDownload': 'Apro la pagina di download di Node.js nel browser...',
     'node.manualDownload': 'Vai su https://nodejs.org per scaricare una versione aggiornata.',
@@ -418,7 +462,7 @@ const strings = {
     'desc.create': 'Cifra un file e crea un .vault (password, post-quantum o Core Lock)',
     'opt.output': 'percorso file .vault di output',
     'opt.password': 'password (se omessa, viene chiesta in modo sicuro)',
-    'opt.expires': 'data/ora di scadenza ISO, es. 2026-12-31T23:59:00Z',
+    'opt.expires': 'data/ora di scadenza ISO, es. 2030-12-31T23:59:00Z',
     'opt.maxOpens': 'numero massimo di aperture (0 = illimitato)',
     'opt.security': 'livello di sicurezza: standard | alta | massima',
     'opt.pdf': 'genera un PDF di riepilogo dopo la creazione',
@@ -521,7 +565,7 @@ const strings = {
     'menu.expiryDay': 'Tra 1 giorno',
     'menu.expiryDays': 'Tra {n} giorni',
     'menu.expiryCustom': 'Data personalizzata...',
-    'menu.expiryAsk': 'Data/ora di scadenza (es. 2026-12-31T23:59:00Z)',
+    'menu.expiryAsk': 'Data/ora di scadenza (es. 2030-12-31T23:59:00Z)',
     'menu.securityTitle': 'Livello di sicurezza:',
     'prompt.chooseOption': 'Scegli un’opzione (numero)',
     'prompt.invalidChoice': 'Scelta non valida, riprova.',
@@ -627,7 +671,7 @@ const strings = {
     'archive.skipped': '{count} elementi saltati (collegamenti a cartelle, collegamenti rotti o file speciali): {names}',
     'archive.tooLarge': 'Troppi dati per un solo archivio (circa 380 MB al massimo): dividili in più archivi',
     'action.notAFile': 'Non è un file: {file}',
-    'action.samePath': 'Il vault e il documento di recupero devono essere due file diversi',
+    'action.samePath': 'Due dei file indicati sono lo stesso file: ingresso e uscita devono essere tutti diversi',
     'action.invalidMaxOpens': 'Il numero massimo di aperture deve essere un numero intero (0 = illimitato)',
     'tools.badLength': 'La lunghezza deve essere un numero intero da 8 a 1024',
     'archive.notFoundInArchive': 'File non trovato',
@@ -758,7 +802,7 @@ function loadLanguage() {
   if (currentLanguage) return currentLanguage;
   try {
     if (fs.existsSync(LANG_FILE)) {
-      const saved = fs.readFileSync(LANG_FILE, 'utf8').trim();
+      const saved = readFileBounded(LANG_FILE, 16).toString('utf8').trim();
       if (SUPPORTED.includes(saved)) {
         currentLanguage = saved;
         return currentLanguage;
@@ -777,8 +821,8 @@ function setLanguage(lang) {
   }
   currentLanguage = lang;
   try {
-    if (!fs.existsSync(CONFIG_DIR)) fs.mkdirSync(CONFIG_DIR, { recursive: true });
-    fs.writeFileSync(LANG_FILE, lang);
+    if (!fs.existsSync(CONFIG_DIR)) fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+    writeFileSafe(LANG_FILE, lang);
   } catch {
     // Best effort: the language still applies for the current process.
   }
@@ -786,7 +830,7 @@ function setLanguage(lang) {
 
 function t(key, vars = {}) {
   const lang = loadLanguage();
-  const template = (strings[lang] && strings[lang][key]) || strings[DEFAULT_LANGUAGE][key] || key;
+  const template = Object.hasOwn(strings[lang], key) ? strings[lang][key] : Object.hasOwn(strings[DEFAULT_LANGUAGE], key) ? strings[DEFAULT_LANGUAGE][key] : String(key);
   return Object.entries(vars).reduce((text, [name, value]) => text.split(`{${name}}`).join(value), template);
 }
 

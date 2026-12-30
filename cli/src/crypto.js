@@ -1,6 +1,6 @@
 'use strict';
 // Cifratura dei file .vault: usa lo stesso motore del sito (src/engine/vault-engine.mjs,
-// impacchettato in engine.cjs con `npm run build:cli-engine` dalla cartella del sito),
+// core/vault-engine.mjs in questo repository, impacchettato in engine.cjs con `npm run build:cli`),
 // quindi i file sono identici byte per byte nel formato a quelli creati dal sito e
 // dalle app. Il motore crea il formato 4 (Argon2id + AES-256-GCM, nome, tipo, data,
 // scadenza e limiti CIFRATI dentro il file: fuori si vede solo il costo di Argon2)
@@ -46,7 +46,7 @@ async function guard(promise) {
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { writeFileSafe } = require('./safe');
+const { writeFileSafe, readFileBounded } = require('./safe');
 
 /**
  * Aperture contate su questo computer per i vault del formato 4 con un numero massimo di
@@ -58,17 +58,80 @@ function countsFile() {
   return path.join(base, 'open-counts.json');
 }
 function readOpenCounts() {
-  try {
-    const x = JSON.parse(fs.readFileSync(countsFile(), 'utf8'));
-    return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
-  } catch { return {}; }
+  let x;
+  try { x = JSON.parse(readFileBounded(countsFile(), 16 * 1024 * 1024).toString('utf8')); }
+  catch (error) {
+    if (error.code === 'ENOENT') return Object.create(null);
+    if (error instanceof SyntaxError) throw new Error(t('crypto.countsDamaged', { path: countsFile() }));
+    throw error;
+  }
+  if (!x || typeof x !== 'object' || Array.isArray(x) ||
+      Object.values(x).some(n => !Number.isSafeInteger(n) || n < 0)) throw new Error(t('crypto.countsDamaged', { path: countsFile() }));
+  return Object.assign(Object.create(null), x);
 }
-function addOpen(id) {
-  if (!id) return;
-  const counts = readOpenCounts();
-  Object.defineProperty(counts, id, { value: Number((Object.hasOwn(counts, id) && counts[id]) || 0) + 1, enumerable: true, configurable: true, writable: true });
-  fs.mkdirSync(path.dirname(countsFile()), { recursive: true });
-  writeFileSafe(countsFile(), JSON.stringify(counts), { mode: 0o600 });
+
+const LOCK_WAIT_MS = 3000;
+function withCountLock(file, fn) {
+  const lock = file + '.lock';
+  // Un altro comando puo' avere il blocco per un istante: si aspetta un poco. Un blocco rimasto
+  // da un'interruzione non viene tolto da solo (potrebbe esserci chi scrive): il messaggio dice dov'e'.
+  for (const deadline = Date.now() + LOCK_WAIT_MS; ;) {
+    try { fs.mkdirSync(lock, { mode: 0o700 }); break; } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (Date.now() >= deadline) { const e = new Error(t('crypto.countLocked', { path: lock })); e.code = 'countLocked'; throw e; }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+  try { return fn(); } finally { fs.rmdirSync(lock); }
+}
+
+function updateCounts(update) {
+  const file = countsFile();
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  return withCountLock(file, () => {
+    const counts = readOpenCounts();
+    update(counts);
+    writeFileSafe(file, JSON.stringify(counts), { mode: 0o600 });
+  });
+}
+
+function requireCounterId(id) {
+  if (typeof id !== 'string' || !id || id.length > 1024) throw new Error('Invalid vault identifier');
+}
+
+function consumeOpen(id, limit) {
+  requireCounterId(id);
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid opening limit');
+  updateCounts(counts => {
+    const used = counts[id] || 0;
+    if (used >= limit) { const e = new Error(t('crypto.maxOpensReached')); e.code = 'maxOpens'; throw e; }
+    counts[id] = used + 1;
+  });
+}
+
+function seedOpenCount(id, used) {
+  requireCounterId(id);
+  if (!Number.isSafeInteger(used) || used < 0) throw new Error('Invalid opening count');
+  updateCounts(counts => { counts[id] = Math.max(counts[id] || 0, used); });
+}
+
+// Legacy clients keep an unauthenticated counter inside the file. Compare the
+// current file against the authenticated input except for its counter, under
+// a lock shared by CLI open and archive readers. This is a local policy, not DRM.
+function consumeLegacyOpen(file, initial, meta) {
+  const max = Number(meta.maxOpens || 0);
+  return withCountLock(path.resolve(file), () => {
+    const current = readFileBounded(file, 2 * 1024 ** 3 - 1);
+    const clean = bytes => engine.withOpenCount(bytes, 0);
+    if (clean(current) !== clean(initial)) throw new Error('Vault changed during opening');
+    const data = JSON.parse(current.toString('utf8').replace(/^\uFEFF/, ''));
+    const used = Number(data.openCount || 0);
+    if (!Number.isSafeInteger(used) || used < 0 || !Number.isSafeInteger(max) || max < 0)
+      throw new Error('Invalid opening counter');
+    if (max && used >= max) { const e = new Error(t('crypto.maxOpensReached')); e.code = 'maxOpens'; throw e; }
+    writeFileSafe(file, engine.withOpenCount(current, used + 1), { mode: 0o600 });
+    return used + 1;
+  });
 }
 
 function asInput(vault) {
@@ -89,7 +152,10 @@ function isSealed(vault) {
  */
 async function encryptVault(fileBytes, fileName, mimeType, password, options = {}) {
   const file = { name: fileName, type: mimeType || 'application/octet-stream' };
-  const common = { expiresAt: options.expiresAt || null, maxOpens: Number(options.maxOpens) || 0 };
+  if (typeof password !== 'string' || password.normalize('NFC').length < 10) throw new Error(t('crypto.weakPassword'));
+  const maxOpens = Number(options.maxOpens ?? 0);
+  if (!Number.isSafeInteger(maxOpens) || maxOpens < 0) throw new Error(t('action.invalidMaxOpens'));
+  const common = { expiresAt: options.expiresAt || null, maxOpens, ...(options.id ? { id: options.id } : {}) };
   if (options.compat) {
     const text = await guard(engine.encryptPasswordVaultV2(fileBytes, file, password, { ...common, iterations: 250000, securityLevel: 'standard' }));
     return { data: text, meta: vaultMeta(text) };
@@ -115,14 +181,15 @@ function vaultMeta(vault) {
 
 /**
  * Decifra un vault con password (byte, testo o oggetto) e controlla scadenza e aperture.
- * Formato 4: le aperture si contano su questo computer (vedi addOpen).
+ * Formato 4: le aperture si contano su questo computer (vedi consumeOpen).
  * @returns {Promise<{bytes: Buffer, meta: object, version: number, kind: string}>}
  */
 async function decryptVault(vault, password) {
   const input = asInput(vault);
   if (isSealed(input)) {
-    const r = await guard(withPastedForms(password, (pw) => engine.decryptPasswordVault(input, pw, { usedOpensById: readOpenCounts() })));
-    if (Number(r.meta.maxOpens) > 0) addOpen(r.meta.id);
+    const r = await guard(withPastedForms(password, (pw) => engine.decryptPasswordVault(input, pw)));
+    try { if (Number(r.meta.maxOpens) > 0) consumeOpen(r.meta.id, Number(r.meta.maxOpens)); }
+    catch (error) { engine.wipe(r.bytes); throw error; }
     return { bytes: Buffer.from(r.bytes), meta: { ...r.meta, formatVersion: 4 }, version: 4, kind: r.kind };
   }
   const text = Buffer.isBuffer(input) || input instanceof Uint8Array ? Buffer.from(input).toString('utf8') : input;
@@ -172,7 +239,14 @@ function inspectPostQuantum(bytes) {
 }
 
 async function openPostQuantum(bytes, privateKeyText, password) {
-  const r = await guard(withPastedForms(password, (pw) => engine.openPostQuantum(bytes, privateKeyText, pw)));
+  // NFC-aware hybrid keys do not need repeated pasted-form attempts by default.
+  // Recovery for the old pasted-newline issue is opt-in on hybrid keys.
+  const legacyRecovery = process.env.VAULT_ALLOW_LEGACY_PASSWORD_FORMS === '1';
+  const r = await guard((async () => {
+    const keyInfo = engine.inspectPrivateKey(privateKeyText);
+    const open = (pw) => engine.openPostQuantum(bytes, privateKeyText, pw, { allowLegacyPasswordForms: legacyRecovery });
+    return keyInfo.version < 3 || legacyRecovery ? withPastedForms(password, open) : open(password);
+  })());
   return { bytes: Buffer.from(r.bytes), meta: r.meta, version: r.version };
 }
 
@@ -193,7 +267,7 @@ function recapNeedsPassword(text) {
 }
 
 async function coreLockDecrypt(bytes, recapText, recapPassword, options = {}) {
-  const r = await guard(engine.coreLockDecrypt(bytes, recapText, recapPassword, options));
+  const r = await guard(engine.coreLockDecrypt(bytes, recapText, recapPassword, { ...options, allowLegacyPasswordForms: options.allowLegacyPasswordForms ?? (process.env.VAULT_ALLOW_LEGACY_PASSWORD_FORMS === '1') }));
   return { bytes: Buffer.from(r.bytes), fileName: r.fileName, mimeType: r.mimeType, version: r.version };
 }
 
@@ -217,4 +291,6 @@ module.exports = {
   recapNeedsPassword,
   coreLockDecrypt,
   localize,
+  consumeLegacyOpen,
+  seedOpenCount,
 };

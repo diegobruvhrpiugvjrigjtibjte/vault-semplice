@@ -184,3 +184,26 @@ test('cross-check: the format 3 engine (used by the CLI) keeps the identical ver
   const cliSrc = readFileSync(path.join(__dirname, '..', 'cli', 'src', 'crypto.js'), 'utf8');
   assert.match(cliSrc, /engine/, 'the CLI must use the shared engine');
 });
+
+test('actual reference V2 reader rejects malformed input and tampering (not only a model)',async()=>{
+ const R=await import('../core/vault.mjs');
+ for(const bad of ['', '{', 'null', '[]','{"format":"secure-vault-web","version":99}'])await assert.rejects(R.decryptVault(bad,password));
+ const actual=JSON.parse(await R.encryptVault(plaintext,{name:'fixture.txt'},password));
+ actual.fileName='different.txt';
+ await assert.rejects(R.decryptVault(JSON.stringify(actual),password));
+ await assert.rejects(R.encryptVault(plaintext,{name:'fixture.txt'},'x'));
+});
+
+test('checked-in four synthetic v1/v2 fixtures preserve historical authentication behavior', async (t) => {
+  const { decryptVault } = await import('../core/vault.mjs');
+  const password = 'Password-Nota-Per-Il-Test-2026!';
+  const fixture = (name) => readFileSync(new URL('./fixtures/' + name + '.vault', import.meta.url), 'utf8');
+  // Freeze time before the historical fixture's expiry; test the authentication difference rather than the clock.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-07-01T00:00:00Z') });
+  const a = await decryptVault(fixture('sample-v1-legacy'), password);
+  const b = await decryptVault(fixture('sample-v1-legacy-TAMPERED'), password);
+  const c = await decryptVault(fixture('sample-v2-fixed'), password);
+  assert.deepEqual(a.bytes,b.bytes);
+  assert.deepEqual(a.bytes,c.bytes);
+  await assert.rejects(decryptVault(fixture('sample-v2-fixed-TAMPERED'), password), /Wrong password or modified file/);
+});

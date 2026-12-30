@@ -21,7 +21,7 @@ async function interactiveCreate() {
     opts.maxOpens = await actions.askMaxOpens();
     opts.expiresAt = await actions.askExpiry();
     opts.securityLevelId = (await actions.askSecurityLevel()).id;
-    opts.generatePdf = await ui.confirm(t('interactive.confirmPdf'), true);
+    opts.generatePdf = await ui.confirm(t('interactive.confirmPdf'), false);
   } else if (mode === 'post-quantum') {
     opts.publicKey = await ui.ask(t('interactive.askPublicKey'));
     if (!opts.publicKey) return;
@@ -107,6 +107,7 @@ async function interactiveExplorer() {
   if (!vaultFile) return;
   const useKeyFile = await ui.confirm(t('explorer.askPasswordOrKeyFile'), false);
   const keyFile = useKeyFile ? await ui.ask(t('explorer.askKeyFilePath')) : undefined;
+  if (useKeyFile && !keyFile) return;
 
   let opened;
   try {
@@ -147,7 +148,9 @@ async function interactiveExplorer() {
 
     if (choice === 'back') {
       if (dirty && !(await ui.confirm(t('explorer.confirmSave'), true))) ui.info(t('explorer.notSaved'));
-      else if (dirty) await save();
+      else if (dirty) {
+        try { await save(); } catch (err) { ui.error(err.message); continue; }
+      }
       return;
     }
 
@@ -244,7 +247,8 @@ async function interactiveTools() {
         const file = await ui.ask(t('tools.askVaultToRekey'));
         const opened = await arc.readArchive(file);
         const newPassword = await promptPassword(t('tools.askNewPassword'));
-        if (!newPassword) throw new Error(t('archive.emptyPassword'));
+        if (newPassword.normalize('NFC').length < 10) throw new Error(t('crypto.weakPassword'));
+        if (newPassword !== await promptPassword(t('qr.askPasswordAgain'))) throw new Error(t('qr.mismatch'));
         await arc.writeArchive(file, opened.archive, arc.keyMaterial(newPassword), opened.vault);
         ui.success(t('tools.rekeyed'));
       }

@@ -1,7 +1,7 @@
 {
   "name": "@vaultsemplice/core",
   "private": true,
-  "version": "4.3.3",
+  "version": "4.4.0",
   "description": "The Vault Semplice encryption engine for your own programs: password vaults (Argon2id + AES-256-GCM), hybrid post-quantum vaults (ML-KEM-1024 + X25519), Core Lock, Vault QR and the offline check of the commercial license.",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -14,7 +14,7 @@
   },
   "bugs": "https://vaultsemplice.com/developers/account#support",
   "keywords": ["encryption", "vault", "argon2id", "aes-gcm", "post-quantum", "ml-kem", "x25519", "vault-semplice"],
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=20.19.0" },
   "sideEffects": false,
   "main": "./index.mjs",
   "types": "./index.d.ts",

@@ -1,12 +1,11 @@
 # Vault Semplice file formats, format 3
 
-This document describes every file that Vault Semplice writes or reads. The reference implementation is
-`src/engine/vault-engine.mjs`: the website (inside its Web Worker), the command-line tool and the macOS/Linux
+This is a historical specification for format 3 and earlier. The reference implementation is
+`core/vault-engine.mjs`: the website (inside its Web Worker), the command-line tool and the macOS/Linux
 app run that file as it is. The Windows app (C#, BouncyCastle) and the Android app (Java, BouncyCastle) are
 independent implementations of the same bytes.
 
-Every app opens every file in this document. Every app writes the "written by default" formats. The older
-formats can still be written on request so that people who have not updated can open them.
+The table describes defaults at the time of format 3. Current default writers use format 4 (see FORMAT-4.md); compatibility is verified against the shared vectors, not assumed for every release of every app.
 
 | File | Written by default | Still opened |
 |---|---|---|
@@ -128,7 +127,7 @@ Encryption:
 1. (ssK, kemCiphertext) = ML-KEM-1024.Encaps(recipient ML-KEM public key)
 2. fresh X25519 key pair (e, E); ssX = X25519(e, recipient X25519 public key)
 3. IKM = ssK || ssX || E || recipient X25519 public key || kemCiphertext (X-Wing style combiner: the
-   secret stays safe while either ML-KEM or X25519 holds)
+   intended hybrid security goal; not an independent proof for this protocol)
 4. wrapping key = HKDF-SHA-512(IKM, hkdfSalt, info = `Vault Semplice v3 ML-KEM-1024+X25519 wrapping key`, 32 bytes)
 5. fileKey = 32 random bytes; ciphertext = AES-256-GCM(fileKey, fileNonce, file, AD = header bytes)
 6. wrappedKey = AES-256-GCM(wrapping key, wrapNonce, fileKey, AD = header bytes)
@@ -142,7 +141,7 @@ not `recipientKeyId` is refused with `keyMismatch` before its password is tried.
 Same layout without `ephemeralPublicKey`; ML-KEM-768 (kemCiphertext 1088 bytes); wrapping key =
 HKDF-SHA-256(ssK, hkdfSalt, `Vault Semplice v2 ML-KEM-768 wrapping key`); header `version` 2 with
 `"kem":"ML-KEM-768","kdf":"HKDF-SHA-256"`. The first version 2 files had no associated data: readers try with
-the header as associated data first, then without.
+the header as associated data first. Only markerless historical V2 files may fall back to no AAD. If the header declares AES-GCM-AAD, failed authentication is terminal. A markerless file may also have AAD; after opening, the engine returns headerAuthenticated to indicate the result of cryptographic verification. Legacy no-AAD metadata is not authenticated.
 
 When the recipient's public key is an old ML-KEM-768 one, every app still writes `VSVLT2PQ`, so a person who
 has not updated can open what is sent to them.
@@ -213,3 +212,9 @@ and the recovery document as plain text (`.recovery.txt`).
   `android-app/app/build/android-vectors`.
 - `VaultSemplice.Tools verify <dir>` does the opposite, with the Windows implementation.
 - `VaultSemplice-Apps/interop/interop.mjs` runs the site's real bundle and worker against the Windows app.
+
+New creation: passwords must meet the NFC-normalized 10-code-unit minimum;
+new PBKDF2 writes require at least 250,000 iterations. Readers still support
+historical shorter passwords and iteration counts within the documented bounds.
+Metadata and KDF input bounds do not remove resource-exhaustion risks; limit
+concurrent operations and use user-confirmed opens for untrusted files.

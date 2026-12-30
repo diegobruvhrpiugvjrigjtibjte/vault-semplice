@@ -73,3 +73,21 @@ test('vault-qr: QR matrix and SVG', async () => {
   assert.ok(longest.size <= 109, 'max-length code fits in a QR code (version 23)');
   assert.ok(m.size <= 57, 'a short link stays a small QR code');
 });
+
+test('QR decoder bounds encoded inputs before deriving a key',()=>{
+ assert.equal(VQR.MAX_CODE_BYTES,559);
+ assert.throws(()=>VQR.parse('VQR1.'+'a'.repeat(10000)));
+ assert.throws(()=>VQR.parse('x'.repeat(65537)+vectors[0].code));
+ for(const n of [62,64,560]){
+   const bytes=new Uint8Array(n);bytes.set([1,16,3]);
+   assert.throws(()=>VQR.parse('VQR1.'+Buffer.from(bytes).toString('base64url')));
+ }
+});
+
+test('QR UI helpers reject unsafe parameters and userinfo URLs',async()=>{
+ assert.throws(()=>VQR.qrSvg(vectors[0].link,{moduleSize:'8" onload="bad'}));
+ assert.throws(()=>VQR.qrSvg(vectors[0].link,{margin:-1}));
+ assert.throws(()=>VQR.wifiText('name','password','WPA;P:other'));
+ assert.equal(VQR.classify('https://user:password@example.com').kind,'text');
+ assert.equal(await code(VQR.seal('hello','e\u0301'.repeat(5))),'short_password');
+});

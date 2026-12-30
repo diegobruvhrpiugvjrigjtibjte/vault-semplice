@@ -1,6 +1,6 @@
 # The `.vault` format
 
-A `.vault` file is one of two things: a JSON text (password vault) or a binary container (post-quantum vault). The first 8 bytes tell them apart: binary containers start with `VSVLT2PQ`.
+This document describes the historical format 1/2 only. The current default is format 4 (see FORMAT-4.md). In format 2, password vaults are JSON and post-quantum binary containers start with `VSVLT2PQ`.
 
 ## Password vault (JSON)
 
@@ -61,10 +61,16 @@ With a key file (`-k`), the secret given to PBKDF2 is `password + "\0keyfile:" +
 2. `HKDF-SHA-256(shared secret, salt, info = "Vault Semplice v2 ML-KEM-768 wrapping key")` gives the wrapping key.
 3. A random 32-byte file key encrypts the file with AES-256-GCM, and the wrapping key encrypts the file key with AES-256-GCM. Both use the header bytes as associated data.
 
-The header holds the file name, type, size, date, the identifier of the recipient's key and the length of every part. Readers check all the lengths against the file size before using them. The first version 2 containers had no associated data and are still readable.
+The header holds the file name, type, size, date, the identifier of the recipient's key and the length of every part. Readers check all the lengths against the file size before using them. The earliest V2 containers had no associated data and remain readable. Their unencrypted metadata is not authenticated. Only markerless legacy files may use the compatibility fallback; an explicit AES-GCM-AAD declaration must verify. The marker alone, before decryption, is not proof of authenticity.
 
 ## Key files
 
 **Public key** (`vault-semplice-public-key`, version 1): `keyId` and `publicKey`, where `keyId` is the Base64 SHA-256 of the public key.
 
 **Private key** (`vault-semplice-private-key`, version 2): the private key encrypted with AES-256-GCM, using a key from Argon2id (64 MiB, 3 iterations, parallelism 1, 32 bytes) over the password and a 16-byte salt.
+
+The reference writers now require new passwords of at least 10 NFC-normalized
+UTF-16 code units and at least 250,000 PBKDF2 iterations. Historical password bytes
+and the minimum accepted legacy read cost are unchanged. Version 1 metadata and
+openCount are not cryptographically protected; re-encrypt important old files
+with format 4. Never treat opening limits as access revocation or DRM.

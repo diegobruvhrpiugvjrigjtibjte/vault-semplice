@@ -3,44 +3,60 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
-const { encryptVault, decryptVault } = require('./crypto');
+const { encryptVault, decryptVault, consumeLegacyOpen, seedOpenCount } = require('./crypto');
 const { promptPassword } = require('./prompt');
 const { t } = require('./i18n');
-const { safeSegment, freePath, writeAll, writeFileSafe } = require('./safe');
+const { safeSegment, freePath, writeFileSafe, readFileBounded, sameFile } = require('./safe');
 
 // Un archivio e' un unico testo JSON: oltre questa misura Node.js non puo' crearlo ne' leggerlo.
 const MAX_TEXT = require('node:buffer').constants.MAX_STRING_LENGTH;
 const MAX_ARCHIVE_BYTES = Math.floor((MAX_TEXT * 3) / 4) - 8 * 1024 * 1024;
 
 /**
- * File di una cartella. Dentro la cartella si seguono solo i collegamenti a file; collegamenti a cartelle
- * (possono formare un giro infinito), collegamenti rotti e file speciali (pipe, socket) si saltano
+ * File di una cartella. Collegamenti simbolici (file o directory) e file speciali
+ * vengono saltati per non includere dati esterni alla selezione
  * e finiscono in `skipped`.
  */
 function walk(root, base = root, skipped = []) {
-  const stat = fs.statSync(root);
+  const stat = fs.lstatSync(root);
+  if (stat.isSymbolicLink()) { skipped.push(root); return []; }
   if (stat.isFile()) return [{ source: root, name: path.relative(base, root) || path.basename(root), stat }];
   if (!stat.isDirectory()) { skipped.push(root); return []; }
   return fs.readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(root, entry.name);
     if (entry.isDirectory()) return walk(full, base, skipped);
     let info = null;
-    try { info = fs.statSync(full); } catch (error) { if (!entry.isSymbolicLink()) throw error; }
+    try { info = fs.lstatSync(full); } catch (error) { if (!entry.isSymbolicLink()) throw error; }
     if (!info || !info.isFile()) { skipped.push(full); return []; }
     return [{ source: full, name: path.relative(base, full), stat: info }];
   });
 }
 
 function normalizeName(name) {
-  const normalized = String(name).replace(/\\/g, '/').replace(/^\/+/, '');
+  const normalized = String(name).replace(/\\/g, '/');
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) throw new Error(t('archive.invalidPath', { name }));
   if (!normalized || normalized.split('/').includes('..')) throw new Error(t('archive.invalidPath', { name }));
   return normalized;
+}
+
+function validateNewPassword(password) {
+  if (typeof password !== 'string' || password.normalize('NFC').length < 10) throw new Error(t('crypto.weakPassword'));
+  return password;
+}
+
+/** Password nuova: se la si scrive a mano va ripetuta, perche' un errore di battitura chiuderebbe l'archivio per sempre. */
+async function askNewPassword(given, question) {
+  if (given !== undefined && given !== null) return validateNewPassword(given);
+  const interactive = Boolean(process.stdin.isTTY);
+  const password = validateNewPassword(await promptPassword(question));
+  if (interactive && password !== await promptPassword(t('action.confirmPassword'))) throw new Error(t('action.passwordMismatch'));
+  return password;
 }
 
 function keyMaterial(password, keyFile) {
   if (!keyFile) return password;
   if (!fs.existsSync(keyFile)) throw new Error(t('archive.keyFileNotFound', { path: keyFile }));
-  const digest = crypto.createHash('sha512').update(fs.readFileSync(keyFile)).digest('hex');
+  const digest = crypto.createHash('sha512').update(readFileBounded(keyFile, 64 * 1024 * 1024)).digest('hex');
   return `${password}\u0000keyfile:${digest}`;
 }
 
@@ -50,7 +66,8 @@ function packEntries(inputs, skipped = []) {
   let total = 0;
   for (const input of inputs) {
     if (!fs.existsSync(input)) throw new Error(t('archive.inputNotFound', { input }));
-    const stat = fs.statSync(input);
+    const stat = fs.lstatSync(input);
+    if (stat.isSymbolicLink()) { skipped.push(input); continue; }
     const base = path.dirname(path.resolve(input));
     if (!stat.isFile() && !stat.isDirectory()) throw new Error(t('archive.inputNotFound', { input }));
     for (const item of walk(path.resolve(input), base, skipped)) {
@@ -60,9 +77,9 @@ function packEntries(inputs, skipped = []) {
       // Read the file once: hashing and base64-encoding the same buffer
       // avoids reading every file from disk twice (the original version
       // called fs.readFileSync(item.source) separately for each).
-      total += item.stat.size;
-      if (total > MAX_ARCHIVE_BYTES) throw new Error(t('archive.tooLarge'));
-      const data = fs.readFileSync(item.source);
+      if (total + item.stat.size > MAX_ARCHIVE_BYTES) throw new Error(t('archive.tooLarge'));
+      const data = readFileBounded(item.source, MAX_ARCHIVE_BYTES - total);
+      total += data.length;
       entries.push({
         name,
         size: data.length,
@@ -88,7 +105,9 @@ function uniqueName(name, taken) {
 function addEntries(archive, inputs, skipped = []) {
   const added = packEntries(inputs, skipped);
   const names = new Set(added.map((entry) => entry.name));
-  archive.entries = [...archive.entries.filter((entry) => !names.has(entry.name)), ...added];
+  const next = [...archive.entries.filter((entry) => !names.has(entry.name)), ...added];
+  if (next.reduce((n, e) => n + e.size, 0) > MAX_ARCHIVE_BYTES) throw new Error(t('archive.tooLarge'));
+  archive.entries = next;
   return added;
 }
 
@@ -103,6 +122,7 @@ function renameEntry(archive, oldName, newName) {
 }
 
 function encodeArchive(entries, metadata = {}) {
+  if (entries.length > 100000 || entries.reduce((n, e) => n + e.size, 0) > MAX_ARCHIVE_BYTES) throw new Error(t('archive.tooLarge'));
   const raw = Buffer.from(JSON.stringify({ format: 'vault-semplice-archive', version: 2, entries, metadata }), 'utf8');
   return zlib.gzipSync(raw, { level: 9 });
 }
@@ -111,21 +131,27 @@ function decodeArchive(buffer) {
   let data;
   // maxOutputLength: un archivio fatto apposta per "esplodere" non deve riempire la memoria
   try { data = JSON.parse(zlib.gunzipSync(buffer, { maxOutputLength: MAX_TEXT }).toString('utf8')); } catch { throw new Error(t('archive.invalidV2')); }
-  if (data?.format !== 'vault-semplice-archive' || !Array.isArray(data.entries)) throw new Error(t('archive.unrecognizedV2'));
+  if (data?.format !== 'vault-semplice-archive' || data.version !== 2 || !Array.isArray(data.entries) || data.entries.length > 100000) throw new Error(t('archive.unrecognizedV2'));
   const valid = data.entries.every((e) => e && typeof e === 'object' && typeof e.name === 'string' && e.name && typeof e.data === 'string');
   if (!valid) throw new Error(t('archive.unrecognizedV2'));
   if (!data.metadata || typeof data.metadata !== 'object' || Array.isArray(data.metadata)) data.metadata = {};
-  for (const e of data.entries) if (!Number.isSafeInteger(e.size) || e.size < 0) e.size = Buffer.byteLength(e.data, 'base64');
+  for (const e of data.entries) {
+    if (e.size === undefined) e.size = Buffer.byteLength(e.data, 'base64');
+    checkedEntryBytes(e);
+  }
   return data;
 }
 
 async function readArchive(vaultFile, password, keyFile) {
   if (!fs.existsSync(vaultFile)) throw new Error(t('archive.notFound', { file: vaultFile }));
-  const data = fs.readFileSync(vaultFile);
-  const secret = keyMaterial(password || await promptPassword(), keyFile);
+  const data = readFileBounded(vaultFile, 2 * 1024 ** 3 - 1);
+  const secret = keyMaterial(password ?? await promptPassword(), keyFile);
   const opened = await decryptVault(data, secret);
   // "vault" = metadati dell'archivio (dentro la cifratura nel formato 4), riusati da writeArchive
-  return { vault: opened.meta, secret, archive: decodeArchive(opened.bytes) };
+  const archive = decodeArchive(opened.bytes);
+  if (opened.version < 4 && opened.kind === 'password' && Number(opened.meta.maxOpens || 0) > 0)
+    opened.meta.openCount = consumeLegacyOpen(vaultFile, data, opened.meta);
+  return { vault: opened.meta, secret, archive };
 }
 
 async function writeArchive(vaultFile, archive, secret, originalVault = null, options = {}) {
@@ -134,26 +160,30 @@ async function writeArchive(vaultFile, archive, secret, originalVault = null, op
   // e numero massimo di aperture dell'originale (originalVault = metadati da readArchive).
   const original = originalVault || {};
   const level = ['standard', 'alta', 'massima'].includes(original.securityLevel) ? original.securityLevel : undefined;
-  const { data } = await encryptVault(packed, path.basename(vaultFile, '.vault'), 'application/x-vault-archive', secret, {
+  const { data, meta } = await encryptVault(packed, path.basename(vaultFile, '.vault'), 'application/x-vault-archive', secret, {
     securityLevel: level,
     expiresAt: original.expiresAt,
     maxOpens: original.maxOpens,
     ...options,
+    ...(original.formatVersion === 4 && original.id ? { id: original.id } : {}),
   });
-  writeFileSafe(vaultFile, data);
+  if (original.formatVersion && original.formatVersion < 4 && Number(original.maxOpens || 0) > 0 && meta.formatVersion === 4)
+    seedOpenCount(meta.id, Number(original.openCount || 0));
+  writeFileSafe(vaultFile, data, { overwrite: Boolean(originalVault || options.overwrite === true) });
+  if (originalVault) Object.assign(originalVault, meta);
   return data;
 }
 
 async function createArchive(inputs, opts = {}) {
-  const password = opts.password || await promptPassword(t('action.setPassword'));
-  if (!password) throw new Error(t('archive.emptyPassword'));
+  const password = await askNewPassword(opts.password, t('action.setPassword'));
   const secret = keyMaterial(password, opts.keyFile);
   const skipped = [];
   const entries = packEntries(inputs, skipped);
   // path.resolve: anche "vault folder ." ha un nome
   const output = opts.output || `${path.basename(path.resolve(inputs[0])) || 'archive'}.vault`;
+  if (inputs.some(input => sameFile(input, output)) || (opts.keyFile && sameFile(opts.keyFile, output))) throw new Error(t('action.samePath'));
   const archive = { entries, metadata: { createdAt: new Date().toISOString(), tags: opts.tags || [], favorites: [] } };
-  await writeArchive(output, archive, secret, null, opts.crypto || {});
+  await writeArchive(output, archive, secret, null, { ...opts.crypto, overwrite: opts.overwrite === true });
   return { output, entries, skipped, originalBytes: entries.reduce((n, e) => n + e.size, 0), vaultBytes: fs.statSync(output).size };
 }
 
@@ -178,7 +208,7 @@ function ensureDirNoFollow(realRoot, relativeDir) {
     current = path.join(current, part);
     let st = null;
     try { st = fs.lstatSync(current); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (!st) { fs.mkdirSync(current); continue; }
+    if (!st) { fs.mkdirSync(current, { mode: 0o700 }); continue; }
     if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(t('archive.unsafeExtractPath'));
   }
   // seconda difesa: il percorso reale della cartella deve restare dentro la destinazione
@@ -187,34 +217,38 @@ function ensureDirNoFollow(realRoot, relativeDir) {
   return real;
 }
 
-/** Scrive il file senza seguire un collegamento già presente al suo posto. */
-function writeNoFollow(file, data) {
-  let st = null;
-  try { st = fs.lstatSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-  if (st && (st.isSymbolicLink() || !st.isFile())) throw new Error(t('archive.unsafeExtractPath'));
-  const { O_WRONLY, O_CREAT, O_TRUNC, O_NOFOLLOW = 0 } = fs.constants;
-  const fd = fs.openSync(file, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0o644);
-  try { writeAll(fd, data); } finally { fs.closeSync(fd); }
-}
-
-function extractEntries(archive, outputDir, filter = '') {
+function extractEntries(archive, outputDir, filter = '', { overwrite = false } = {}) {
   const query = String(filter || '').toLowerCase();
   const selected = archive.entries.filter((e) => !query || e.name.toLowerCase().includes(query));
   const base = path.resolve(outputDir);
-  fs.mkdirSync(base, { recursive: true });
+  fs.mkdirSync(base, { recursive: true, mode: 0o700 });
   const realRoot = fs.realpathSync.native(base);
-  // Prima si controllano tutti i percorsi: un archivio con un nome non valido non lascia l'estrazione a meta'
-  const planned = selected.map((entry) => ({ entry, output: safeOutput(base, entry.name) }));
+  // Validate names and integrity before creating output files. Do not retain duplicate decoded buffers.
+  const planned = selected.map((entry) => { checkedEntryBytes(entry); return { entry, output: safeOutput(base, entry.name) }; });
   const written = new Set();
   for (const { entry, output } of planned) {
     const dir = ensureDirNoFollow(realRoot, path.relative(base, path.dirname(output)));
     let target = path.join(dir, path.basename(output));
     // "A.txt" e "a.txt" (archivio fatto su Linux) su Windows e macOS sono lo stesso file: nessuno dei due va perso
-    if (written.has(target.normalize('NFC').toLowerCase()) && fs.existsSync(target)) target = freePath(target);
-    writeNoFollow(target, Buffer.from(entry.data, 'base64'));
+    let existing = null;
+    try { existing = fs.lstatSync(target); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (existing && (!existing.isFile() || existing.isSymbolicLink())) throw new Error(t('archive.unsafeExtractPath'));
+    const collision = written.has(target.normalize('NFC').toLowerCase());
+    if ((collision || !overwrite) && existing) target = freePath(target);
+    const data = checkedEntryBytes(entry);
+    writeFileSafe(target, data, { mode: 0o600, overwrite: overwrite && !collision });
     written.add(target.normalize('NFC').toLowerCase());
   }
   return selected;
+}
+
+function checkedEntryBytes(entry) {
+  if (typeof entry.data !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(entry.data) || entry.data.length % 4 !== 0) throw new Error(t('archive.integrityFailed'));
+  const b = Buffer.from(entry.data, 'base64');
+  if (b.toString('base64') !== entry.data) throw new Error(t('archive.integrityFailed'));
+  if (entry.size !== undefined && entry.size !== b.length) throw new Error(t('archive.integrityFailed'));
+  if (entry.sha256 !== undefined && crypto.createHash('sha256').update(b).digest('hex') !== entry.sha256) throw new Error(t('archive.integrityFailed'));
+  return b;
 }
 
 function verifyEntries(archive) {
@@ -224,4 +258,4 @@ function verifyEntries(archive) {
   }));
 }
 
-module.exports = { createArchive, readArchive, writeArchive, packEntries, addEntries, renameEntry, extractEntries, verifyEntries, keyMaterial };
+module.exports = { createArchive, readArchive, writeArchive, packEntries, addEntries, renameEntry, extractEntries, verifyEntries, keyMaterial, validateNewPassword, askNewPassword };

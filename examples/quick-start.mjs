@@ -5,7 +5,7 @@ const secret = new TextEncoder().encode('Only for you.');
 const text = (bytes) => new TextDecoder().decode(bytes);
 
 // 1. Password vault (Argon2id; level standard, alta or massima)
-const vault = await encryptPasswordVault(secret, { name: 'note.txt', type: 'text/plain' }, 'a long password of yours', { level: 'standard' });
+const vault = await encryptPasswordVault(secret, { name: 'note.txt', type: 'text/plain' }, 'a long password of yours', { securityLevel: 'standard' });
 const opened = await decryptPasswordVault(vault, 'a long password of yours');
 console.log(`password vault     ${vault.length} bytes -> "${text(opened.bytes)}"`);
 

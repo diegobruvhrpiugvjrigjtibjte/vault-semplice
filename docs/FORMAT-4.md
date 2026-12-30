@@ -1,15 +1,14 @@
 # Vault Semplice file formats, format 4
 
-Format 4 changes one thing compared with [format 3](FORMAT-3.md): **nothing about the file is readable
-without the secret**. In format 3 the name, type, size, dates, open limit, recipient key id and Core Lock
+Format 4 changes one thing compared with [format 3](FORMAT-3.md): **the original file content and private metadata are encrypted**. In format 3 the name, type, size, dates, open limit, recipient key id and Core Lock
 layer count were written in clear JSON next to the encrypted data (authenticated, but readable). In format 4
 they are inside the encryption, the length is padded, and what remains outside is only what a reader needs
 to start: a magic, the cost of Argon2 for password vaults, random values.
 
-The reference implementation is `src/engine/vault-engine.mjs` (website worker, command-line tool,
+The reference implementation in this repository is `core/vault-engine.mjs` (website worker, command-line tool,
 macOS/Linux app). The Windows app (C#) and the Android app (Java) implement the same bytes.
 
-Every app writes format 4 by default and still opens every file of format 3 and older
+The format 4 specification targets compatibility with earlier formats
 (see FORMAT-3.md): password formats 3, 2 and 1 and old text vaults, `VSVLT3PQ`, `VSVLT2PQ`, `VSCORELK2`,
 `VSCORELK1` and their recovery documents.
 
@@ -30,7 +29,7 @@ Integers are big endian.
 
 ## Sealed payload
 
-The plaintext of every format 4 file is the same structure:
+The inner sealed payload of each format 4 container has this structure:
 
 ```
 metaLength uint32 (4) | meta JSON (metaLength bytes, UTF-8) | file bytes (meta.size) | zero bytes
@@ -191,8 +190,21 @@ are always written in binary.
 
 ## Checking compatibility
 
-`tests/vectors/` now has 19 files: the 13 of format 3 and older, plus `pw-v4-standard.vault`,
+`tests/vectors/` now has 19 manifest entries: the 13 of format 3 and older, plus `pw-v4-standard.vault`,
 `pw-v4-massima.vault` (maxOpens 5), `pw-v4-nfd.vault`, `pw-v4-armored.vault` (base64 text), `pq4.vault`
 (for `hyb.vspriv`) and `cl3.vault` with `cl3.vsrecap`. Password `Vettore-Prova-2026!`.
-`node scripts/vault-vectors.mjs add4 <dir>` adds the format 4 files to an existing set without touching
-the others; `verify <dir>` opens every file of a manifest with the engine.
+Run `node --test tests/format3.test.mjs tests/format4.test.mjs` after installing project dependencies to check the shared vectors. Native clients have their own integration tests; this command alone does not certify them.
+
+## Reader and writer hardening (reference implementation)
+
+New passwords require at least 10 UTF-16 code units after NFC normalization.
+Opening existing vaults does not impose that minimum. Unknown explicit security
+levels and invalid counts/layer counts are rejected, rather than silently replaced.
+The maximum original file size is 1 GiB and metadata is limited to 16 KiB.
+The encoded container bound includes padded payload and mode overhead; it is a
+parser limit, not a promise that a browser has enough RAM for a 1 GiB file.
+Opening counters are device-local and not tamper-proof DRM. Core Lock creates two
+matching files; preserve the recovery document and password separately. Many
+layers increase cost and complexity, but no multiplicative security claim follows.
+The hybrid construction needs independent cryptographic review; the public magic,
+length bucket, cost and Core Lock pairing id are intentionally visible.

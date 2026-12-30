@@ -2,3 +2,7 @@
 *.bat text eol=crlf
 *.png binary
 *.vault -text
+
+# Preserve exact historical interoperability vectors.
+tests/vectors/** -text
+tests/fixtures/** -text

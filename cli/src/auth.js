@@ -1,9 +1,8 @@
 'use strict';
-
-const SITE_URL = process.env.VAULT_SITE_URL || 'https://vaultsemplice.com';
-
-function loginViaBrowser() {
-  return Promise.resolve({ token: 'guest-token', email: 'modalità-gratuita' });
+// Compatibility stub only. Actual interactive authentication is in account.js.
+// Never return a fabricated credential that could be mistaken for real authentication.
+const SITE_URL = 'https://vaultsemplice.com';
+async function loginViaBrowser() {
+  throw new Error('Legacy authentication is disabled; use account.login()');
 }
-
 module.exports = { loginViaBrowser, SITE_URL };

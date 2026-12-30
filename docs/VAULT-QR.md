@@ -37,15 +37,15 @@ https://vaultsemplice.com/qr#VQR1.<data>
 - Additional authenticated data: bytes 0 to 30 (version, parameters, salt, nonce), so none of
   them can be changed without the decryption failing.
 - Plaintext: the content as UTF-8, followed by zero bytes up to the next multiple of 16 (at
-  least one zero byte). Readers remove the trailing zero bytes. The content itself must not
+  least one zero byte). Readers verify canonical padding length, a nonempty UTF-8 body, no embedded zero bytes and the 500-byte limit, then remove the trailing zero bytes. The content itself must not
   contain a zero byte. Maximum content: 500 bytes.
-- Writers require a password of at least 10 characters.
+- Writers require at least 10 UTF-16 code units after NFC normalization. Existing codes are not subject to the creation minimum.
 
 ## Showing the content
 
 Every app shows the decrypted content the same way:
 
-- `http://` or `https://` URL without spaces: show the host name in large type and the full
+- `http://` or `https://` URL without spaces or embedded user credentials: show the host name in large type and the full
   address, warn when it is not HTTPS, and open it only when the person asks. The password says
   who may read the link; it does not say the site is safe.
 - Text starting with `WIFI:` (the format phone cameras understand,
@@ -70,3 +70,9 @@ for as long as the attacker wants. Argon2id makes each guess slow, but only a lo
 QR code.
 
 Test vectors: `tests/vectors/vault-qr.json`. Engine: `core/vault-qr.mjs`.
+
+Reference parser bounds: 512 bytes padded plaintext, 559 bytes total binary,
+at most 746 unpadded Base64url characters and 64 KiB of input text. Reject
+invalid encoded lengths before starting Argon2id. Userinfo URLs are displayed
+as text, and numeric QR SVG rendering parameters are validated; neither
+authentication nor successful classification implies that a link is safe.

@@ -8,7 +8,10 @@ const { getLevel, listLevels, algorithmText, levelLabel, DEFAULT_LEVEL } = requi
 const { generateRecapPdf } = require('./pdfRecap');
 const ui = require('./ui');
 const { t } = require('./i18n');
-const { safeFileName, freePath, writeFileSafe } = require('./safe');
+const { safeFileName, freePath, writeFileSafe, readFileBounded, sameFile } = require('./safe');
+const MAX_INPUT = 1024 ** 3;
+const MAX_CONTAINER = 2 * MAX_INPUT - 1;
+const MAX_SMALL = 16 * 1024 * 1024;
 
 function mimeFromExt(filePath) {
   const ext = path.extname(filePath).toLowerCase();
@@ -20,10 +23,67 @@ function mimeFromExt(filePath) {
   return map[ext] || 'application/octet-stream';
 }
 
-function readRequired(file) {
-  if (!file || !fs.existsSync(file)) throw new Error(t('action.fileNotFound', { file }));
-  if (!fs.statSync(file).isFile()) throw new Error(t('action.notAFile', { file }));
-  return fs.readFileSync(file);
+function readRequired(file, max = MAX_CONTAINER) {
+  if (!file) throw new Error(t('action.fileNotFound', { file }));
+  try { return readFileBounded(file, max); }
+  catch (error) {
+    if (error.code === 'ENOENT') throw new Error(t('action.fileNotFound', { file }));
+    if (error.code === 'EINVAL') throw new Error(t('action.notAFile', { file }));
+    if (error.code === 'EFBIG') throw new Error(t('crypto.tooLarge'));
+    throw error;
+  }
+}
+
+function ensureDistinct(...files) {
+  const values = files.filter(Boolean);
+  for (let i = 0; i < values.length; i += 1) for (let j = i + 1; j < values.length; j += 1)
+    if (sameFile(values[i], values[j])) throw new Error(t('action.samePath'));
+}
+
+/**
+ * Controlla la destinazione PRIMA di decifrare: aprire consuma una delle aperture permesse, quindi
+ * un percorso sbagliato o gia' occupato va detto prima, non dopo aver usato l'unica apertura.
+ */
+function checkOutput(file, overwrite) {
+  const dir = path.dirname(path.resolve(file));
+  let folder = null;
+  try { folder = fs.statSync(dir); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (!folder || !folder.isDirectory()) throw new Error(t('action.folderNotFound', { path: dir }));
+  try { fs.accessSync(dir, fs.constants.W_OK); } catch { throw new Error(t('action.folderNotWritable', { path: dir })); }
+  let existing = null;
+  try { existing = fs.lstatSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  if (existing && !existing.isFile()) throw new Error(t('action.notAFile', { file }));
+  if (existing && !overwrite) throw new Error(t('action.outputExists', { path: file }));
+}
+
+/** Le opzioni che il tipo di vault scelto non sa applicare si rifiutano: ignorarle farebbe credere a un limite che non c'e'. */
+function checkModeOptions(mode, opts) {
+  if (mode !== 'password') {
+    const wrong = [['--expires', opts.expiresAt], ['--max-opens', checkMaxOpens(opts.maxOpens)], ['--compat', opts.compat], ['--pdf', opts.generatePdf], ['--security', opts.securityExplicit]].find(([, value]) => value);
+    if (wrong) throw new Error(t('action.passwordOnlyOption', { option: wrong[0] }));
+  }
+  if (mode !== 'core-lock') {
+    const wrong = [['--layers', opts.layers], ['--recap-password', opts.recapPassword], ['--recap-output', opts.recapOutput]].find(([, value]) => value !== undefined);
+    if (wrong) throw new Error(t('action.coreLockOnlyOption', { option: wrong[0] }));
+  }
+  if (opts.compat && opts.securityExplicit) throw new Error(t('action.compatSecurity'));
+  if (opts.expiresAt) {
+    const expiry = new Date(opts.expiresAt);
+    if (Number.isNaN(expiry.getTime())) throw new Error(t('action.invalidDate'));
+    if (expiry <= new Date()) throw new Error(t('action.expiryPast'));
+  }
+}
+
+function checkedNewPassword(password, min = 10) {
+  if (typeof password !== 'string' || password.normalize('NFC').length < min)
+    throw new Error(t('crypto.weakPassword'));
+  return password;
+}
+
+function checkMaxOpens(raw) {
+  if (raw === undefined || raw === null) return 0;
+  if (!/^\d{1,9}$/.test(String(raw).trim())) throw new Error(t('action.invalidMaxOpens'));
+  return Number(raw);
 }
 
 /**
@@ -41,8 +101,7 @@ async function askMaxOpens() {
   ]);
   if (value !== 'custom') return value;
   const raw = await ui.ask(t('menu.maxOpensAsk'), '1');
-  const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  return checkMaxOpens(raw);
 }
 
 /** Chiede in modo interattivo la data di scadenza. Ritorna ISO string o null. */
@@ -86,7 +145,7 @@ async function askVaultMode() {
   ]);
 }
 
-async function askNewPassword(question, minLength = 1) {
+async function askNewPassword(question, minLength = 10) {
   const first = await promptPassword(question);
   if (!first) throw new Error(t('action.emptyPassword'));
   if (first.normalize('NFC').length < minLength) throw new Error(t('crypto.weakPassword'));
@@ -115,50 +174,60 @@ function progressPrinter() {
  */
 async function createVaultAction(opts) {
   const file = opts.file;
-  const bytes = readRequired(file);
+  const bytes = readRequired(file, MAX_INPUT);
   const fileName = path.basename(file);
   const mimeType = mimeFromExt(file);
   const mode = opts.mode || (opts.publicKey ? 'post-quantum' : 'password');
   const outPath = opts.output || `${file}.vault`;
+  const writeOptions = { overwrite: opts.overwrite === true };
+  ensureDistinct(file, outPath);
+  if (!['password', 'post-quantum', 'core-lock'].includes(mode)) throw new Error(t('crypto.unsupportedVault'));
+  checkModeOptions(mode, opts);
+  if (mode !== 'core-lock') checkOutput(outPath, opts.overwrite === true);
 
   if (mode === 'post-quantum') {
-    const publicKeyText = readRequired(opts.publicKey).toString('utf8');
+    ensureDistinct(file, outPath, opts.publicKey);
+    const publicKeyText = readRequired(opts.publicKey, MAX_SMALL).toString('utf8');
     const key = await vc.describePublicKey(publicKeyText);
     const container = await vc.encryptForPublicKey(bytes, fileName, mimeType, publicKeyText);
-    writeFileSafe(outPath, container);
+    writeFileSafe(outPath, container, writeOptions);
     const info = vc.inspectPostQuantum(container);
     account.record('create', 'pq');
     return { mode, outPath, pdfPath: null, bytesLength: bytes.length, label: `${info.algorithm} (VSVLT${info.version}PQ)`, keyId: key.keyId };
   }
 
   if (mode === 'core-lock') {
-    const recapPassword = opts.recapPassword || (await askNewPassword(t('action.setRecapPassword'), 10));
+    const recapPassword = checkedNewPassword(opts.recapPassword ?? (await askNewPassword(t('action.setRecapPassword'), 10)));
     const layers = opts.layers ? Number(opts.layers) : undefined;
     if (layers !== undefined && (!Number.isSafeInteger(layers) || layers < 1 || layers > 1000)) throw new Error(t('action.invalidLayers'));
-    const r = await vc.coreLockEncrypt(bytes, fileName, mimeType, recapPassword, { layerCount: layers, onProgress: progressPrinter() });
     const recapPath = opts.recapOutput || `${file}-core-lock.vsrecap`;
-    if (path.resolve(recapPath) === path.resolve(outPath)) throw new Error(t('action.samePath'));
-    writeFileSafe(recapPath, r.recap, { mode: 0o600 });
-    writeFileSafe(outPath, r.container);
+    ensureDistinct(file, recapPath, outPath);
+    // A container and its recovery document are a pair. Replacing just one
+    // could destroy access to an existing vault if the other write fails.
+    if (fs.existsSync(recapPath) || fs.existsSync(outPath)) throw new Error(t('action.coreLockPaths'));
+    const r = await vc.coreLockEncrypt(bytes, fileName, mimeType, recapPassword, { layerCount: layers, onProgress: progressPrinter() });
+    // Recovery first; a later container-write failure must not delete an existing recovery document.
+    writeFileSafe(recapPath, r.recap, { overwrite: false, mode: 0o600 });
+    writeFileSafe(outPath, r.container, { overwrite: false });
     account.record('create', 'core');
     return { mode, outPath, recapPath, pdfPath: null, bytesLength: bytes.length, label: t('action.coreLockLabel', { layers: r.layerCount }) };
   }
 
-  const password = opts.password || (await askNewPassword(t('action.setPassword')));
-  if (!password) throw new Error(t('action.emptyPassword'));
+  const password = checkedNewPassword(opts.password ?? (await askNewPassword(t('action.setPassword'))));
   const level = getLevel(opts.securityLevelId || DEFAULT_LEVEL);
   const { data, meta } = await vc.encryptVault(bytes, fileName, mimeType, password, {
     expiresAt: opts.expiresAt || null,
-    maxOpens: Number(opts.maxOpens) || 0,
+    maxOpens: checkMaxOpens(opts.maxOpens),
     securityLevel: level.id,
     compat: Boolean(opts.compat),
   });
-  writeFileSafe(outPath, data);
+  if (opts.generatePdf) ensureDistinct(file, outPath, `${outPath}.recap.pdf`);
+  writeFileSafe(outPath, data, writeOptions);
 
   let pdfPath = null;
   if (opts.generatePdf) {
     pdfPath = `${outPath}.recap.pdf`;
-    await generateRecapPdf(meta, { vaultPath: outPath, securityLevelLabel: levelLabel(meta), algorithm: algorithmText(meta) }, pdfPath);
+    await generateRecapPdf(meta, { vaultPath: outPath, securityLevelLabel: levelLabel(meta), algorithm: algorithmText(meta), overwrite: opts.overwrite === true }, pdfPath);
   }
 
   account.record('create', 'std');
@@ -173,42 +242,39 @@ async function createVaultAction(opts) {
  */
 async function openVaultAction(opts) {
   const vaultFile = opts.vaultFile;
+  if (opts.output) ensureDistinct(vaultFile, opts.output);
   const bytes = readRequired(vaultFile);
+  checkOutput(opts.output || freePath('.vault-output'), opts.overwrite === true);
   const { kind } = vc.detect(bytes);
   let result;
   let countOpen = null;
 
   if (kind === 'post-quantum') {
     const keyPath = opts.privateKey || (await ui.ask(t('action.askPrivateKey')));
-    const privateKeyText = readRequired(keyPath).toString('utf8');
+    if (opts.output) ensureDistinct(vaultFile, keyPath, opts.output);
+    const privateKeyText = readRequired(keyPath, MAX_SMALL).toString('utf8');
     vc.inspectPrivateKey(privateKeyText);
-    const password = opts.keyPassword || opts.password || (await promptPassword(t('action.keyPassword')));
+    const password = opts.keyPassword ?? opts.password ?? (await promptPassword(t('action.keyPassword')));
     const r = await vc.openPostQuantum(bytes, privateKeyText, password);
     result = { bytes: r.bytes, fileName: r.meta.fileName };
   } else if (kind === 'core-lock') {
     const recapPath = opts.recap || (await ui.ask(t('action.askRecap')));
-    const recapText = readRequired(recapPath).toString('utf8');
+    if (opts.output) ensureDistinct(vaultFile, recapPath, opts.output);
+    const recapText = readRequired(recapPath, MAX_SMALL).toString('utf8');
     const recapPassword = vc.recapNeedsPassword(recapText)
-      ? opts.recapPassword || opts.password || (await promptPassword(t('action.recapPassword')))
+      ? opts.recapPassword ?? opts.password ?? (await promptPassword(t('action.recapPassword')))
       : '';
     const r = await vc.coreLockDecrypt(bytes, recapText, recapPassword, { onProgress: progressPrinter() });
     result = { bytes: r.bytes, fileName: r.fileName };
   } else if (kind === 'password' || kind === 'legacy-text') {
     vc.vaultMeta(bytes); // file rovinato o non supportato: errore prima di chiedere la password
-    const password = opts.password || (await promptPassword(t('action.password')));
+    const password = opts.password ?? (await promptPassword(t('action.password')));
     const r = await vc.decryptVault(bytes, password);
     result = { bytes: r.bytes, fileName: r.meta.fileName || (kind === 'legacy-text' ? 'testo.txt' : '') };
     if (kind === 'password' && r.version < 4) {
-      // Formati 1-3: solo openCount cambia dopo la creazione, non fa parte dei dati autenticati.
-      // Formato 4: le aperture si contano su questo computer, il file non cambia.
-      const text = bytes.toString('utf8');
-      const vault = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
-      vault.openCount = Number(vault.openCount || 0) + 1;
-      const save = () => writeFileSafe(vaultFile, JSON.stringify(vault));
-      // Con un limite di aperture il conteggio si scrive prima di consegnare il contenuto. Senza limite e' solo
-      // informativo: un vault su un disco in sola lettura si deve poter aprire lo stesso.
-      if (Number(vault.maxOpens || r.meta.maxOpens || 0) > 0) save();
-      else countOpen = () => { try { save(); } catch { /* sola lettura */ } };
+      const save = () => vc.consumeLegacyOpen(vaultFile, bytes, r.meta);
+      if (Number(r.meta.maxOpens || 0) > 0) save();
+      else countOpen = () => { try { save(); } catch { /* readonly/unlimited */ } };
     }
   } else {
     throw new Error(t('crypto.unsupportedVault'));
@@ -216,7 +282,8 @@ async function openVaultAction(opts) {
 
   // Il nome viene da dentro il vault, che puo' arrivare da chiunque: senza -o non si sovrascrive mai un file esistente
   const outPath = opts.output || freePath(safeFileName(result.fileName));
-  writeFileSafe(outPath, result.bytes);
+  ensureDistinct(vaultFile, outPath);
+  writeFileSafe(outPath, result.bytes, { mode: 0o600, overwrite: Boolean(opts.output && opts.overwrite === true) });
   if (countOpen) countOpen();
   account.record('open');
   return { kind, outPath };
@@ -297,16 +364,20 @@ async function keygenAction(opts = {}) {
   for (const p of [publicPath, privatePath]) {
     if (fs.existsSync(p) && !opts.force) throw new Error(t('keys.exists', { path: p }));
   }
-  const password = opts.password || (await askNewPassword(t('keys.setPassword'), 10));
+  const password = checkedNewPassword(opts.password ?? (await askNewPassword(t('keys.setPassword'), 10)));
+  ensureDistinct(publicPath, privatePath);
   const r = await vc.createKeyFiles(password);
-  writeFileSafe(privatePath, r.privateKeyText, { mode: 0o600 });
-  writeFileSafe(publicPath, r.publicKeyText);
+  writeFileSafe(privatePath, r.privateKeyText, { mode: 0o600, overwrite: opts.force === true });
+  writeFileSafe(publicPath, r.publicKeyText, { overwrite: opts.force === true });
   account.record('keys');
   return { publicPath, privatePath, keyId: r.keyId, algorithm: r.algorithm };
 }
 
 module.exports = {
   mimeFromExt,
+  readRequired,
+  checkedNewPassword,
+  checkMaxOpens,
   safeFileName,
   askMaxOpens,
   askExpiry,

@@ -15,11 +15,18 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const ui = require('./ui');
+const { writeFileSafe, readFileBounded, printable } = require('./safe');
 const i18n = require('./i18n');
 
-const SITE = (process.env.VAULT_SITE_URL || 'https://vaultsemplice.com').replace(/\/+$/, '');
+const PROD_SITE = 'https://vaultsemplice.com';
+let candidate;
+try { candidate = new URL(process.env.VAULT_SITE_URL || PROD_SITE); } catch { /* offline use remains available */ }
+const isDev = !!candidate && candidate.origin !== PROD_SITE;
+const invalidSite = !candidate || candidate.username || candidate.password || candidate.pathname !== '/' || candidate.search || candidate.hash ||
+    (isDev && (process.env.VAULT_ALLOW_DEV_SITE !== '1' || !(candidate.protocol === 'https:' || (candidate.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(candidate.hostname)))));
+const SITE = invalidSite ? PROD_SITE : candidate.origin;
 const DIR = path.join(process.env.HOME || process.env.USERPROFILE || os.homedir(), '.vault-cli');
-const FILE = path.join(DIR, 'account.json');
+const FILE = path.join(DIR, isDev ? `account-dev-${crypto.createHash('sha256').update(SITE).digest('hex').slice(0, 24)}.json` : 'account.json');
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 const HINT_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 const UA = `VaultCLI/${require('../package.json').version} (${process.platform})`;
@@ -35,6 +42,8 @@ const TEXT = {
     timeout: 'Sign-in expired. Run "vault login" to try again.',
     failed: 'Sign-in did not work: {message}',
     already: 'Already connected as {email}. Use "vault logout" first to change account.',
+    loggedOutLocal: 'Disconnected on this computer, but the website did not confirm it. Remove this connection on the website: Settings > Account > Sign-in and security.',
+    untrustedServer: 'VAULT_SITE_URL points to an address that is not allowed. Remove that variable to use vaultsemplice.com.',
     loggedOut: 'Disconnected. This computer no longer has access to your account.',
     notConnected: 'Not connected to an account (optional: the CLI works the same).',
     expired: 'The connection to your account has expired or was removed. Run "vault login" to connect again.',
@@ -90,6 +99,8 @@ const TEXT = {
     timeout: 'Accesso scaduto. Riprova con "vault login".',
     failed: 'Accesso non riuscito: {message}',
     already: 'Sei già collegato come {email}. Per cambiare account prima "vault logout".',
+    loggedOutLocal: 'Scollegato da questo computer, ma il sito non lo ha confermato. Togli il collegamento anche dal sito: Impostazioni > Account > Accesso e sicurezza.',
+    untrustedServer: 'VAULT_SITE_URL indica un indirizzo non consentito. Togli quella variabile per usare vaultsemplice.com.',
     loggedOut: 'Scollegato. Questo computer non ha più accesso al tuo account.',
     notConnected: 'Nessun account collegato (facoltativo: la CLI funziona lo stesso).',
     expired: 'Il collegamento al tuo account è scaduto o è stato tolto. Ricollegalo con "vault login".',
@@ -140,23 +151,23 @@ const TEXT = {
 const lang = () => (i18n.loadLanguage() === 'it' ? 'it' : 'en');
 function tr(key, vars = {}) {
   const v = TEXT[lang()][key] ?? TEXT.en[key] ?? key;
-  return typeof v === 'string' ? v.replace(/\{(\w+)\}/g, (_m, k) => (k in vars ? String(vars[k]) : `{${k}}`)) : v;
+  return typeof v === 'string' ? v.replace(/\{(\w+)\}/g, (_m, k) => (k in vars ? printable(vars[k]) : `{${k}}`)) : v;
 }
 
 /* ---------------------------------------------------------------- file locale */
 
 function readState() {
-  try { const s = JSON.parse(fs.readFileSync(FILE, 'utf8')); return s && typeof s === 'object' ? s : {}; } catch { return {}; }
+  if (invalidSite) return {};
+  try { const s = JSON.parse(readFileBounded(FILE, 1024 * 1024).toString('utf8')); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch { return {}; }
 }
 function writeState(state) {
+  if (invalidSite) throw new Error(tr('untrustedServer'));
   fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
-  const tmp = `${FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
-  fs.renameSync(tmp, FILE);
-  try { fs.chmodSync(FILE, 0o600); } catch { /* Windows */ }
+  writeFileSafe(FILE, JSON.stringify(state, null, 2), { mode: 0o600 });
 }
-function forgetToken() {
+function forgetToken(expected) {
   const s = readState();
+  if (expected !== undefined && s.token !== expected) return;
   delete s.token; delete s.email; delete s.name; delete s.connectedAt;
   writeState(s);
 }
@@ -165,10 +176,11 @@ const currentEmail = () => { const s = readState(); return s.token && s.email ? 
 /* ---------------------------------------------------------------- rete */
 
 async function api(pathname, { method = 'GET', body, token, timeout = 15000 } = {}) {
+  if (invalidSite) throw new Error(tr('untrustedServer'));
   const headers = { 'user-agent': UA, accept: 'application/json' };
   if (token) headers.authorization = `Bearer ${token}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const res = await fetch(SITE + pathname, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
+  const res = await fetch(SITE + pathname, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeout), redirect: 'error' });
   let json = null; try { json = await res.json(); } catch { /* corpo vuoto */ }
   return { status: res.status, json };
 }
@@ -193,6 +205,7 @@ function openBrowser(url) {
 /* ---------------------------------------------------------------- accesso */
 
 async function login({ mode = 'signin' } = {}) {
+  if (invalidSite) { ui.error(tr('untrustedServer')); return false; }
   const existing = currentEmail();
   if (existing) { ui.info(tr('already', { email: existing })); return true; }
 
@@ -217,25 +230,28 @@ async function login({ mode = 'signin' } = {}) {
   openBrowser(url);
 
   const outcome = await new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ kind: 'timeout' }), LOGIN_TIMEOUT_MS);
-    const onSigint = () => resolve({ kind: 'cancelled' });
+    let settled = false;
+    const done = (value) => { if (settled) return; settled = true; clearTimeout(timer); process.removeListener('SIGINT', onSigint); resolve(value); };
+    const timer = setTimeout(() => done({ kind: 'timeout' }), LOGIN_TIMEOUT_MS);
+    const onSigint = () => done({ kind: 'cancelled' });
     process.once('SIGINT', onSigint);
-    const done = (value) => { clearTimeout(timer); process.removeListener('SIGINT', onSigint); resolve(value); };
     let answered = false;
     server.on('request', async (req, res) => {
       let u;
       try { u = new URL(req.url, 'http://127.0.0.1'); } catch { res.writeHead(400, { connection: 'close' }); res.end(); return; }
       if (req.method !== 'GET' || u.pathname !== '/callback') { res.writeHead(404, { connection: 'close' }); res.end(); return; }
       if (u.searchParams.get('state') !== state) { res.writeHead(400, { 'content-type': 'text/plain', connection: 'close' }); res.end('Invalid request'); return; }
-      if (answered) { res.writeHead(409, { connection: 'close' }); res.end(); return; } // il browser ha ricaricato la pagina
+      if (answered || settled) { res.writeHead(409, { connection: 'close' }); res.end(); return; } // il browser ha ricaricato la pagina
       answered = true;
       if (u.searchParams.get('error')) { finish(res, 'cancelled'); done({ kind: 'cancelled' }); return; }
       try {
         const r = await api('/api/connect/token', { method: 'POST', body: { code: u.searchParams.get('code') || '', verifier } });
-        if (r.status !== 201 || !r.json?.token) throw new Error(r.json?.error || `HTTP ${r.status}`);
+        if (settled) return;
+        if (r.status !== 201 || typeof r.json?.token !== 'string' || !r.json.token || typeof r.json?.user?.email !== 'string') throw new Error(r.json?.error || `HTTP ${r.status}`);
         finish(res, 'ok');
         done({ kind: 'ok', data: r.json });
       } catch (err) {
+        if (settled) return;
         finish(res, 'error');
         done({ kind: 'error', message: err.message });
       }
@@ -259,15 +275,18 @@ async function login({ mode = 'signin' } = {}) {
 
 async function logout() {
   const s = readState();
-  if (!s.token) { ui.info(tr('notConnected')); return; }
-  try { await api('/api/connect/logout', { method: 'POST', body: {}, token: s.token, timeout: 8000 }); } catch { /* il token resta revocabile dal sito */ }
-  forgetToken();
-  ui.success(tr('loggedOut'));
+  if (!s.token) { ui.info(tr('notConnected')); return true; }
+  let confirmed = false;
+  try { const r = await api('/api/connect/logout', { method: 'POST', body: {}, token: s.token, timeout: 8000 }); confirmed = (r.status >= 200 && r.status < 300) || r.status === 401; } catch { /* local-only logout */ }
+  forgetToken(s.token);
+  if (confirmed) ui.success(tr('loggedOut'));
+  else ui.warn(tr('loggedOutLocal'));
+  return confirmed;
 }
 
 function whoami() {
   const email = currentEmail();
-  console.log(email ? tr('whoami', { email }) : tr('whoamiNone'));
+  console.log(email ? tr('whoami', { email: printable(email) }) : tr('whoamiNone'));
 }
 
 /** Aggiunge un'attività all'account, se collegato. Non blocca e non fa mai fallire il comando. */
@@ -275,7 +294,7 @@ function record(a, m) {
   const s = readState();
   if (!s.token || process.env.VAULT_NO_ACTIVITY === '1') return Promise.resolve();
   return api('/api/connect/activity', { method: 'POST', body: m ? { a, m } : { a }, token: s.token, timeout: 4000 })
-    .then((r) => { if (r.status === 401) forgetToken(); })
+    .then((r) => { if (r.status === 401) forgetToken(s.token); })
     .catch(() => {});
 }
 
@@ -305,7 +324,7 @@ function box(lines) {
 }
 const section = (title) => { console.log(''); console.log(`  ${ui.c('bold', title.toUpperCase())}`); };
 function bar(value, max, width = 24) {
-  const full = max > 0 ? Math.round((value / max) * width) : 0;
+  const full = Number.isFinite(value / max) && max > 0 ? Math.max(0, Math.min(width, Math.round((value / max) * width))) : 0;
   return color256(33, '█'.repeat(full)) + ui.c('gray', '░'.repeat(width - full));
 }
 
@@ -337,7 +356,7 @@ function render(acc) {
   const badges = [u.emailVerified ? ui.c('green', `✓ ${tr('verified')}`) : ui.c('yellow', tr('unverified'))];
   badges.push(ui.c('green', `✓ ${u.authenticatorApp ? tr('twoFactorApp') : tr('twoFactorEmail')}`));
   if (u.google) badges.push(tr('google'));
-  const head = [ui.c('bold', u.name || u.email), `${u.email}`, badges.join(ui.c('gray', '  ·  '))];
+  const head = [ui.c('bold', printable(u.name || u.email)), printable(u.email), badges.join(ui.c('gray', '  ·  '))];
   if (u.createdAt) head.push(ui.c('gray', tr('memberSince', { date: dateLong(u.createdAt) })));
   console.log('');
   box(head);
@@ -376,11 +395,11 @@ function render(acc) {
     const when = app.lastUsedAt ? (ago(app.lastUsedAt) ? tr('usedAgo', { when: ago(app.lastUsedAt) }) : tr('usedNow')) : tr('neverUsed');
     const name = clients[app.client] || app.client;
     const dot = app.current ? ui.c('green', '●') : ui.c('gray', '○');
-    console.log(`  ${dot} ${ui.c('bold', name)}${app.label ? ui.c('gray', ` · ${app.label}`) : ''}${app.current ? ui.c('green', ` · ${tr('thisApp')}`) : ''}${ui.c('gray', ` · ${when}`)}`);
+    console.log(`  ${dot} ${ui.c('bold', printable(name))}${app.label ? ui.c('gray', ` · ${printable(app.label)}`) : ''}${app.current ? ui.c('green', ` · ${tr('thisApp')}`) : ''}${ui.c('gray', ` · ${when}`)}`);
   }
   if (acc.browserSessions) console.log(ui.c('gray', `  ${tr('sessions', { n: acc.browserSessions })}`));
   console.log('');
-  console.log(ui.c('gray', `  ${tr('fullDashboard', { url: acc.links?.dashboard || `${SITE}/dashboard` })}`));
+  console.log(ui.c('gray', `  ${tr('fullDashboard', { url: `${SITE}/dashboard` })}`));
 }
 
 /** Legge l'account dal sito. null se non collegato (o collegamento tolto). */
@@ -394,9 +413,10 @@ async function fetchAccount({ quiet = false } = {}) {
     ui.error(tr('offline', { message: err.message }));
     return null;
   }
-  if (r.status === 401) { forgetToken(); ui.warn(tr('expired')); return null; }
+  if (r.status === 401) { forgetToken(s.token); ui.warn(tr('expired')); return null; }
   if (r.status !== 200 || !r.json?.user) { ui.error(tr('offline', { message: `HTTP ${r.status}` })); return null; }
-  if (r.json.user.email !== s.email || (r.json.user.name || '') !== (s.name || '')) writeState({ ...readState(), email: r.json.user.email, name: r.json.user.name || '' });
+  const current = readState();
+  if (current.token === s.token && (r.json.user.email !== s.email || (r.json.user.name || '') !== (s.name || ''))) writeState({ ...current, email: r.json.user.email, name: r.json.user.name || '' });
   return r.json;
 }
 

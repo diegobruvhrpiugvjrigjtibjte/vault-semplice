@@ -3,8 +3,7 @@
 // NOTA DI SICUREZZA: il PDF NON contiene mai la password. Un riepilogo con la
 // password dentro vanificherebbe la cifratura (chiunque apra il PDF potrebbe
 // aprire anche il vault). Il PDF serve solo come "ricevuta" con i metadati.
-const PDFDocument = require('pdfkit');
-const fs = require('node:fs');
+const { writeFileSafe } = require('./safe');
 const { t, localeDate } = require('./i18n');
 
 function fmtDate(iso) {
@@ -24,9 +23,22 @@ function fmtDate(iso) {
 function generateRecapPdf(vault, meta, outPath) {
   return new Promise((resolve, reject) => {
     try {
+      const PDFDocument = require('pdfkit');
       const doc = new PDFDocument({ size: 'A4', margin: 56 });
-      const stream = fs.createWriteStream(outPath);
-      doc.pipe(stream);
+      const chunks = [];
+      let size = 0;
+      doc.on('error', reject);
+      doc.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > 16 * 1024 * 1024) { doc.destroy(new Error('PDF exceeds size limit')); return; }
+        chunks.push(chunk);
+      });
+      doc.on('end', () => {
+        try {
+          writeFileSafe(outPath, Buffer.concat(chunks), { mode: 0o600, overwrite: meta.overwrite === true });
+          resolve(outPath);
+        } catch (err) { reject(err); }
+      });
 
       doc.fontSize(22).fillColor('#0F6E56').text('Vault Semplice', { continued: false });
       doc.fontSize(12).fillColor('#5F5E5A').text(t('pdf.subtitle'));
@@ -60,8 +72,6 @@ function generateRecapPdf(vault, meta, outPath) {
       doc.fontSize(10).fillColor('#A32D2D').text(t('pdf.passwordWarning'));
 
       doc.end();
-      stream.on('finish', () => resolve(outPath));
-      stream.on('error', reject);
     } catch (err) {
       reject(err);
     }

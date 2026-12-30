@@ -15,6 +15,8 @@ export const PASSES = 3;
 export const MAX_BYTES = 500;    // keeps the QR code easy to scan
 export const MIN_PASSWORD = 10;
 const HEADER = 3, SALT = 16, NONCE = 12, TAG = 16;
+const MAX_PADDED = Math.ceil((MAX_BYTES + 1) / 16) * 16;
+export const MAX_CODE_BYTES = HEADER + SALT + NONCE + TAG + MAX_PADDED;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true });
@@ -39,13 +41,14 @@ function toB64url(bytes) {
 }
 
 function fromB64url(text) {
-  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw fail('not_vault_qr');
+  if (text.length > Math.ceil(MAX_CODE_BYTES * 4 / 3) || !/^[A-Za-z0-9_-]+$/.test(text)) throw fail('not_vault_qr');
   let s = text.replace(/-/g, '+').replace(/_/g, '/');
   while (s.length % 4) s += '=';
   let bin;
   try { bin = atob(s); } catch { throw fail('damaged'); }
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  if (toB64url(out) !== text) throw fail('damaged');
   return out;
 }
 
@@ -60,7 +63,7 @@ async function deriveKey(password, salt, memLog2, passes) {
 
 /** Encrypts `content` (link, text, WIFI:...). Returns the code "VQR1.<data>". */
 export async function seal(content, password) {
-  if (typeof password !== 'string' || password.length < MIN_PASSWORD) throw fail('short_password');
+  if (typeof password !== 'string' || password.normalize('NFC').length < MIN_PASSWORD) throw fail('short_password');
   const body = enc.encode(String(content ?? ''));
   if (!body.length) throw fail('empty');
   if (body.length > MAX_BYTES) throw fail('too_long');
@@ -71,19 +74,21 @@ export async function seal(content, password) {
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(SALT));
   const nonce = globalThis.crypto.getRandomValues(new Uint8Array(NONCE));
   const aad = concat(new Uint8Array([VERSION, MEM_LOG2, PASSES]), salt, nonce);
-  const key = await deriveKey(password, salt, MEM_LOG2, PASSES);
-  const sealed = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: nonce, additionalData: aad }, key, padded));
-  padded.fill(0); body.fill(0);
-  return PREFIX + toB64url(concat(aad, sealed));
+  try {
+    const key = await deriveKey(password, salt, MEM_LOG2, PASSES);
+    const sealed = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: nonce, additionalData: aad }, key, padded));
+    return PREFIX + toB64url(concat(aad, sealed));
+  } finally { padded.fill(0); body.fill(0); }
 }
 
 /** Finds the code in a link, "#VQR1...", a .vaultqr file or the bare code. */
 export function parse(input) {
-  const text = String(input ?? '').trim();
+  if (typeof input !== 'string' || input.length > 64 * 1024) throw fail('damaged');
+  const text = input.trim();
   const at = text.indexOf(PREFIX);
   if (at === -1) throw fail('not_vault_qr');
   const bytes = fromB64url(text.slice(at + PREFIX.length).split(/[\s&?#]/)[0]);
-  if (bytes.length < HEADER + SALT + NONCE + TAG + 16) throw fail('damaged');
+  if (bytes.length < HEADER + SALT + NONCE + TAG + 16 || bytes.length > MAX_CODE_BYTES || (bytes.length - HEADER - SALT - NONCE - TAG) % 16 !== 0) throw fail('damaged');
   if (bytes[0] !== VERSION) throw fail('unsupported');
   // refuse parameters a forged code could use to freeze the device or weaken the key
   if (bytes[1] < 15 || bytes[1] > 18 || bytes[2] < 2 || bytes[2] > 10) throw fail('unsupported');
@@ -103,14 +108,17 @@ export async function open(input, password) {
   } catch { throw fail('wrong_password'); }
   let end = plain.length;
   while (end > 0 && plain[end - 1] === 0) end--;
-  try { return dec.decode(plain.subarray(0, end)); } catch { throw fail('damaged'); } finally { plain.fill(0); }
+  try {
+    if (!end || end > MAX_BYTES || plain.length !== Math.ceil((end + 1) / 16) * 16 || plain.subarray(0,end).includes(0)) throw fail('damaged');
+    return dec.decode(plain.subarray(0, end));
+  } catch { throw fail('damaged'); } finally { plain.fill(0); }
 }
 
 export const link = (code) => OPEN_URL + code;
 
 // WIFI:S:<ssid>;T:<type>;P:<password>;H:<hidden>;;  with backslash escapes
 function parseWifi(text) {
-  const body = text.slice(5); const fields = {};
+  const body = text.slice(5); const fields = Object.create(null);
   let key = '', val = '', inKey = true;
   for (let i = 0; i < body.length; i++) {
     const ch = body[i];
@@ -128,7 +136,7 @@ export function classify(text) {
   if (/^https?:\/\//i.test(text) && !/\s/.test(text)) {
     try {
       const u = new URL(text);
-      if (u.protocol === 'http:' || u.protocol === 'https:') return { kind: 'link', url: u.href, host: u.hostname, secure: u.protocol === 'https:' };
+      if ((u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password) return { kind: 'link', url: u.href, host: u.hostname, secure: u.protocol === 'https:' };
     } catch { /* not a valid URL: shown as text */ }
   }
   if (/^WIFI:/i.test(text)) return { kind: 'wifi', ...parseWifi(text) };
@@ -137,6 +145,7 @@ export function classify(text) {
 
 /** Builds the WIFI: string understood by phone cameras (and by classify). */
 export function wifiText(ssid, password, security = 'WPA') {
+  if (!['WPA','WEP','nopass'].includes(security)) throw fail('bad_content');
   const esc = (s) => String(s || '').replace(/([\\;,:"])/g, '\\$1');
   return `WIFI:S:${esc(ssid)};T:${security};P:${esc(password)};;`;
 }
@@ -152,6 +161,7 @@ export function qrMatrix(text, ecc = 'M') {
 
 /** Plain black-on-white SVG of the QR code with a 4-module quiet zone. */
 export function qrSvg(text, { moduleSize = 8, margin = 4 } = {}) {
+  if (!Number.isSafeInteger(moduleSize) || moduleSize < 1 || moduleSize > 128 || !Number.isSafeInteger(margin) || margin < 0 || margin > 64) throw fail('bad_content');
   const m = qrMatrix(text);
   const total = (m.size + margin * 2) * moduleSize;
   let path = '';

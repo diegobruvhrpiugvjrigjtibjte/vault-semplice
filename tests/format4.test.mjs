@@ -128,3 +128,64 @@ test('every older sample still opens with the format 4 engine', async () => {
     assert.equal(Buffer.from(r.bytes).toString('base64'), manifest.plaintextBase64, e.file);
   }
 });
+
+test('new writer policy rejects short/non-string password, invalid levels, counts and input types',async()=>{
+  for(const pw of ['x',null,123456789012])await assert.rejects(E.encryptPasswordVault(PLAIN,meta,pw),{code:'weakPassword'});
+  for(const level of ['foo','__proto__',''])await assert.rejects(E.encryptPasswordVault(PLAIN,meta,PW,{securityLevel:level}),{code:'invalid'});
+  await assert.rejects(E.encryptPasswordVault(PLAIN,meta,PW,{securityLevel:'standard',level:'alta'}),{code:'invalid'});
+  for(const n of [-1,1.2,NaN,Number.MAX_SAFE_INTEGER+1,'abc'])await assert.rejects(E.encryptPasswordVault(PLAIN,meta,PW,{maxOpens:n}),{code:'invalid'});
+  await assert.rejects(E.encryptPasswordVault(1e12,meta,PW),{code:'invalid'});
+  const selected = await E.encryptPasswordVault(PLAIN,meta,PW,{level:'alta'});
+  assert.equal(E.inspectPasswordVault(selected).argon2.iterations,6);
+});
+
+test('V4 id counters ignore inherited values and reject invalid time or count',async()=>{
+  const v=await E.encryptPasswordVault(PLAIN,meta,PW,{maxOpens:1,id:'test-id'});
+  const inherited=Object.create({'test-id':100});
+  assert.deepEqual((await E.decryptPasswordVault(v,PW,{usedOpensById:inherited})).bytes,PLAIN);
+  await assert.rejects(E.decryptPasswordVault(v,PW,{usedOpensById:{'test-id':1}}),{code:'maxOpens'});
+  await assert.rejects(E.decryptPasswordVault(v,PW,{usedOpens:-1}),{code:'invalid'});
+  const expired=await E.encryptPasswordVault(PLAIN,meta,PW,{expiresAt:'2030-01-01T00:00:00Z'});
+  await assert.rejects(E.openAny(expired,{password:PW,now:new Date('2031-01-01')}),{code:'expired'});
+  await assert.rejects(E.openAny(expired,{password:PW,now:new Date(NaN)}),{code:'invalid'});
+});
+
+test('armor byte representation and derived max limits are consistent',async()=>{
+  const v=await E.encryptPasswordVault(PLAIN,meta,PW);
+  const armored=te.encode(E.b64(v));
+  assert.deepEqual(E.withOpenCount(armored,1),armored);
+  assert.deepEqual((await E.decryptPasswordVault(armored,PW)).bytes,PLAIN);
+  assert.ok(E.MAX_SEALED_PAYLOAD>=E.MAX_FILE+16384+4);
+  assert.ok(E.MAX_SEALED_CONTAINER>E.MAX_SEALED_PAYLOAD);
+  assert.throws(()=>E.padme(Number.MAX_SAFE_INTEGER),RangeError);
+});
+
+test('low-level private-key writers reject weak password and mismatched pair',async()=>{
+  for(const alg of [E.ALG_HYBRID,E.ALG_MLKEM768]){
+    const pair=await E.generateKeyPair(alg);
+    try {
+      await assert.rejects(E.protectPrivateKey(pair,'x'),{code:'weakPassword'});
+      await assert.rejects(E.protectPrivateKey({...pair,keyId:'wrong'},PW),{code:'badPrivateKey'});
+    } finally { E.wipe(pair.secretKey,pair.x25519SecretKey); }
+  }
+});
+
+test('Core Lock explicit invalid layer count is rejected rather than randomizing',async()=>{
+ for(const layerCount of [0,1001,1.5,'1']){
+   await assert.rejects(E.coreLockEncrypt(PLAIN,meta,PW,{layerCount}),{code:'invalid'});
+   await assert.rejects(E.coreLockEncryptV2(PLAIN,meta,PW,{layerCount}),{code:'invalid'});
+ }
+ assert.throws(()=>E.parseRecapLines('LAYER 0 (MASTER) | AES-256-GCM | key=abc | key=def'),{code:'invalid'});
+ assert.throws(()=>E.parseRecapLines('LAYER 0 (MASTER) | AES-256-GCM | index=1'),{code:'invalid'});
+});
+
+test('NFC hybrid key unlock accepts equivalent Unicode and intentional outer-space tolerance',async()=>{
+ const pw='café-long-test-password';
+ const k=await E.createKeyFiles(pw.normalize('NFD'));
+ const v=await E.encryptForPublicKey(PLAIN,meta,k.publicKeyText);
+ const unlocked=await E.unlockPrivateKey(k.privateKeyText,'  '+pw.normalize('NFD')+'  ');
+ try {
+  assert.deepEqual((await E.decryptPostQuantum(v,unlocked)).bytes,PLAIN);
+  assert.deepEqual((await E.decryptPostQuantum(v,unlocked)).bytes,PLAIN);
+ } finally {E.wipe(unlocked.secretKey,unlocked.x25519SecretKey);}
+});

@@ -1,5 +1,33 @@
 # Changelog · Novità
 
+## 4.3.0
+
+**English**
+
+- Needs Node.js 22 or later. The install scripts download it by themselves when it is missing.
+- `vault open -o <existing file>` stops before using up an opening. Before, a vault with one opening could be lost.
+- An existing file is replaced only with `--overwrite`.
+- New files can be written on FAT32 and exFAT disks (USB sticks), which have no hard links.
+- `--expires`, `--max-opens`, `--security`, `--compat` and `--pdf` are refused with `--public-key` and `--core-lock` instead of being ignored; an expiry date in the past is refused.
+- New archive passwords typed by hand are asked twice. `vault password --check` can ask for the password.
+- Vault QR: links that hide the real site behind a user name (`https://bank.com@other.site`) are shown as text, and damaged or oversized codes are refused earlier.
+- `vault update` updates only copies installed with npm; for the others it explains how.
+- The install scripts go back to the previous version if something fails halfway, and keep the account and the settings.
+- The file format has not changed: files made with earlier versions open normally.
+
+**Italiano**
+
+- Serve Node.js 22 o successivo. Gli script di installazione lo scaricano da soli se manca.
+- `vault open -o <file esistente>` si ferma prima di consumare un'apertura. Prima, un vault con una sola apertura poteva andare perso.
+- Un file che esiste già viene sostituito solo con `--overwrite`.
+- I file nuovi si possono scrivere anche su dischi FAT32 ed exFAT (chiavette USB), che non hanno i collegamenti fisici.
+- `--expires`, `--max-opens`, `--security`, `--compat` e `--pdf` vengono rifiutate con `--public-key` e `--core-lock` invece di essere ignorate; una scadenza già passata viene rifiutata.
+- Le password nuove degli archivi scritte a mano vengono chieste due volte. `vault password --check` può chiedere la password.
+- Vault QR: i link che nascondono il sito vero dietro un nome utente (`https://banca.it@altro.sito`) vengono mostrati come testo, e i codici rovinati o troppo grandi vengono rifiutati prima.
+- `vault update` aggiorna solo le copie installate con npm; per le altre spiega come fare.
+- Gli script di installazione tornano alla versione di prima se qualcosa va storto a metà, e conservano account e impostazioni.
+- Il formato dei file non è cambiato: i file creati con le versioni precedenti si aprono normalmente.
+
 ## 4.2.3
 
 - **English**: also on npm as `@vaultsemplice/cli` (`npm install -g @vaultsemplice/cli`). `vault update` and `vault uninstall` recognise how the program was installed (npm, install script, npx) and `vault doctor` shows it. New second name for the command, `vaultsemplice`, for computers that already have another program called `vault`. Full guide in English and Italian, with a list of common errors, and a privacy document.

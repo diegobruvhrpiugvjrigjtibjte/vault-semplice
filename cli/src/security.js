@@ -1,9 +1,9 @@
 'use strict';
-// Livelli di sicurezza dei vault con password (formato 3: Argon2id + AES-256-GCM).
+// Livelli di sicurezza dei vault con password (formati 3/4: Argon2id + AES-256-GCM).
 // I parametri vengono dal motore comune (engine.cjs), quindi sono identici a quelli
 // del sito e delle app: la memoria resta sempre a 64 MiB, cosi' anche un telefono
 // apre i vault di qualsiasi livello; cambia il numero di passaggi.
-// Il livello scelto e' scritto dentro l'header autenticato del file, quindi ogni vault
+// I parametri sono autenticati; nel formato 4 il nome del livello è nei metadati cifrati. Ogni vault
 // resta apribile anche se un giorno cambiano i valori predefiniti.
 //
 // Gli id ('standard' / 'alta' / 'massima') sono stabili e non localizzati: stanno
@@ -45,7 +45,7 @@ function listLevels() {
 function getLevel(idOrLabel) {
   if (!idOrLabel) return buildLevel(DEFAULT_LEVEL);
   const key = String(idOrLabel).trim().toLowerCase();
-  const id = ALIASES[key] || LEVEL_IDS.find((levelId) => buildLevel(levelId).label.toLowerCase() === key);
+  const id = (Object.hasOwn(ALIASES, key) ? ALIASES[key] : undefined) || LEVEL_IDS.find((levelId) => buildLevel(levelId).label.toLowerCase() === key);
   if (!id) {
     throw new Error(t('security.unknownLevel', { input: idOrLabel, valid: LEVEL_IDS.join(', ') }));
   }

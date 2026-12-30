@@ -6,3 +6,14 @@ packages/core/LICENSE
 packages/core/PERMISSIONS.md
 packages/core/COMMERCIAL.md
 *.tgz
+
+# Prevent accidental commits of local private material. Existing tracked fixtures remain tracked.
+.env.*
+!.env.example
+.vault-cli/
+.vault-semplice/
+*.vspriv
+*.vsrecap
+*.vault
+!tests/vectors/**
+!tests/fixtures/**

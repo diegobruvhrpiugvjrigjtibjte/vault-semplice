@@ -3,14 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { encryptVault, decryptVault, AAD_FIELDS } from '../core/vault.mjs';
-import { decryptPasswordVault } from '../core/vault-engine.mjs';
+import { decryptPasswordVault, encryptPasswordVault } from '../core/vault-engine.mjs';
 
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 
 // The CLI counts openings of format 4 vaults in VAULT_SEMPLICE_HOME: keep the tests away from the real one.
-process.env.VAULT_SEMPLICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-interop-'));
+const tempHome = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-interop-'));
+process.env.VAULT_SEMPLICE_HOME = tempHome;
+test.after(()=>fs.rmSync(tempHome,{recursive:true,force:true}));
 const require = createRequire(import.meta.url);
 const cli = require('../cli/src/crypto.js');
 const password = 'Correct-Horse-Battery-2026!';
@@ -78,4 +80,16 @@ test('empty file and 128/192/256 bit keys', async () => {
     const text = await encryptVault(new Uint8Array(), { name: 'vuoto' }, password, { keyLength });
     assert.equal((await decryptVault(text, password)).bytes.length, 0);
   }
+});
+
+test('proposed V4 source writes a vault readable by the shipped CLI bundle',async()=>{
+ const v=await encryptPasswordVault(bytes,file,password,{securityLevel:'standard'});
+ const opened=await cli.decryptVault(v,password);
+ assert.deepEqual(new Uint8Array(opened.bytes),bytes);
+});
+
+test('compatibility writer refuses weak new writes or unsafe parameters',async()=>{
+ await assert.rejects(encryptVault(bytes,file,'short'),/password/i);
+ await assert.rejects(encryptVault(bytes,file,password,{iterations:1}),/iteration/i);
+ await assert.rejects(encryptVault(bytes,file,password,{maxOpens:-1}),/opening count/i);
 });

@@ -15,7 +15,13 @@ export const LICENSE_PUBLIC_KEYS = Object.freeze([
 
 const PREFIX = 'VSL1';
 const enc = new TextEncoder();
-const dec = new TextDecoder();
+const dec = new TextDecoder('utf-8', { fatal: true });
+const dateOnly = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value;
+};
+const nonempty = (v) => typeof v === 'string' && v.trim().length > 0;
 
 function b64urlDecode(text) {
   if (typeof text !== 'string' || !/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('bad_base64url');
@@ -36,8 +42,10 @@ export function normalizeLicenseKey(text) {
  * @returns {Promise<{ valid: boolean, reason: 'ok'|'format'|'unknown_key'|'signature'|'expired'|'not_yet', license?: object, expired?: boolean, notYet?: boolean }>}
  */
 export async function verifyLicense(key, options = {}) {
+  if (typeof key !== 'string' || key.length > 65536) return { valid: false, reason: 'format' };
   const publicKeys = options.publicKeys || LICENSE_PUBLIC_KEYS;
   const today = options.today || new Date().toISOString().slice(0, 10);
+  if (!dateOnly(today)) return { valid: false, reason: 'format' };
   const text = normalizeLicenseKey(key);
   const parts = text.split('.');
   if (parts.length !== 3 || parts[0] !== PREFIX || text.length > 4096) return { valid: false, reason: 'format' };
@@ -56,6 +64,12 @@ export async function verifyLicense(key, options = {}) {
     ok = await subtle.verify({ name: 'Ed25519' }, verifyKey, sig, enc.encode(`${parts[0]}.${parts[1]}`));
   } catch { ok = false; }
   if (!ok) return { valid: false, reason: 'signature' };
+  if (!dateOnly(license.start) || !dateOnly(license.end) || license.start > license.end ||
+      !['id', 'licensee', 'country', 'issued'].every((k) => nonempty(license[k])) ||
+      !['small', 'business', 'enterprise'].includes(license.plan) ||
+      !Array.isArray(license.products) || !license.products.length || !license.products.every(nonempty) ||
+      (license.seats !== undefined && typeof license.seats !== 'string'))
+    return { valid: false, reason: 'format' };
   const expired = typeof license.end === 'string' && today > license.end;
   const notYet = typeof license.start === 'string' && today < license.start;
   return { valid: !expired && !notYet, reason: expired ? 'expired' : notYet ? 'not_yet' : 'ok', license, expired, notYet };

@@ -6,18 +6,18 @@ The encryption engine of [Vault Semplice](https://vaultsemplice.com) for your ow
 
 ## What it does
 
-- **Password vaults**: Argon2id (64 MiB, 3, 6 or 10 passes) and AES-256-GCM. Name, size and dates of the file are encrypted inside: nothing is readable without the password.
+- **Password vaults**: Argon2id (64 MiB, 3, 6 or 10 passes) and AES-256-GCM. Name, size and dates of the file are encrypted inside: the contents and metadata are encrypted, but the format and approximate length remain visible.
 - **Post-quantum vaults**: hybrid ML-KEM-1024 + X25519. Whoever has the public key can encrypt; only the private key file and its password open the vault.
 - **Core Lock**: many layers of encryption, opened only with the recovery document and its password.
 - **Vault QR**: QR codes whose content opens only with a password.
 - **License check**: verifies the commercial license key offline, with the Ed25519 public key included here.
 
-It runs on Node.js 20 or later, in modern browsers, Deno, Bun and Cloudflare Workers. It does not connect to the network.
+It runs on Node.js 20.19 or later, in modern browsers, Deno, Bun and Cloudflare Workers. It does not connect to the network.
 
 ## Install
 
 ```sh
-npm install ./vaultsemplice-core-4.3.3.tgz
+npm install ./vaultsemplice-core-4.4.0.tgz
 ```
 
 Download the package from the [developer portal](https://vaultsemplice.com/developers/account#downloads), with a free professional profile: your copy comes with its SHA-256 checksum and a personal signature. It is not on npm.
@@ -75,3 +75,5 @@ The code is released under the [PolyForm Noncommercial License 1.0.0](LICENSE) w
 - putting it into a product or service that makes money needs a **commercial license**: see [COMMERCIAL.md](COMMERCIAL.md), the [indicative prices](https://vaultsemplice.com/license#prices) and the [developer portal](https://vaultsemplice.com/developers), where you can ask for a quotation.
 
 Support covers only the current version. Copyright 2026 Diego Lacarbonara.
+
+For older private keys, explicit recovery can use `allowLegacyPasswordForms: true` if normalization compatibility is needed. The SDK tests do not independently establish native or browser parity.

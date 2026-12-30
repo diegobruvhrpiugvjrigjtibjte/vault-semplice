@@ -1,6 +1,6 @@
 # Vault Semplice for the terminal
 
-Encrypt files and folders from the terminal. It makes the same `.vault` files as [vaultsemplice.com](https://vaultsemplice.com) and the Vault Semplice apps for Windows, macOS, Linux and Android, so a file encrypted here opens there, and the other way round.
+Encrypt files and folders from the terminal. The same files also open on [vaultsemplice.com](https://vaultsemplice.com) and in the current Vault Semplice apps for Windows, macOS, Linux and Android.
 
 **English** · [Italiano](https://github.com/diegobruvhrpiugvjrigjtibjte/vault-semplice/blob/main/cli/README.it.md) · [Web page](https://vaultsemplice.com/download/cli) · [Guides](https://documentation.vaultsemplice.com/?guide=cli) · [Privacy](#privacy) · [If something goes wrong](#if-something-goes-wrong)
 
@@ -10,7 +10,7 @@ Encrypt files and folders from the terminal. It makes the same `.vault` files as
 
 ## Install
 
-You need [Node.js](https://nodejs.org) 18 or later. Check with `node --version`.
+You need [Node.js](https://nodejs.org) 22 or later. Check with `node --version`.
 
 ```sh
 npm install -g @vaultsemplice/cli
@@ -31,12 +31,16 @@ These commands also download Node.js if it is missing, and need no administrator
 
 ```powershell
 # Windows (PowerShell)
-irm https://vaultsemplice.com/download/install.ps1 | iex
+Invoke-WebRequest -Uri https://vaultsemplice.com/download/install.ps1 -OutFile install.ps1
+# read the script before running it
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 ```sh
 # macOS and Linux
-curl -fsSL https://vaultsemplice.com/download/install.sh | bash
+curl --proto '=https' -fsSLo install.sh https://vaultsemplice.com/download/install.sh
+# read the script before running it
+bash install.sh
 ```
 
 You can also download the files yourself. They already contain everything except Node.js: extract the archive, then double-click `start.bat` on Windows or run `./start.sh` on macOS and Linux.
@@ -49,7 +53,7 @@ You can also download the files yourself. They already contain everything except
 ### Update and remove
 
 ```sh
-vault update       # or: npm install -g @vaultsemplice/cli@latest
+vault update       # with npm; otherwise it tells you how to update
 vault uninstall    # or: npm uninstall -g @vaultsemplice/cli
 ```
 
@@ -94,7 +98,10 @@ Options of `vault create`:
 | `--recap-password <password>` | Password of the Core Lock recovery document |
 | `--recap-output <path>` | Where to save the recovery document |
 | `--compat` | Older format, for apps not updated for a long time |
-| `--pdf` | Also writes a summary PDF, without the password |
+| `--pdf` | Also writes a summary PDF, without the password but with the name, path and size of the file readable |
+| `--overwrite` | Replaces the output file if it already exists |
+
+`--expires`, `--max-opens`, `--security`, `--compat` and `--pdf` are only for password vaults: with `--public-key` or `--core-lock` the command stops instead of ignoring them.
 
 Options of `vault open`:
 
@@ -106,6 +113,7 @@ Options of `vault open`:
 | `--key-password <password>` | Password of the private key |
 | `--recap <file>` | Recovery document, for Core Lock vaults |
 | `--recap-password <password>` | Password of the recovery document |
+| `--overwrite` | Replaces the file given with `-o` if it already exists |
 
 ### Folders and archives
 
@@ -119,7 +127,7 @@ These commands accept `-p, --password` and `-k, --key-file <path>`. A key file i
 | `vault tree <vault>` | Shows the folder tree |
 | `vault search <vault> <text>` | Searches the file names |
 | `vault stats <vault>` | Number and size of the files |
-| `vault extract <vault> -o <folder>` | Extracts the files. `--filter <text>` takes only some of them |
+| `vault extract <vault> -o <folder>` | Extracts the files. `--filter <text>` takes only some of them, `--overwrite` replaces files already there |
 | `vault add <vault> <files...>` | Adds files |
 | `vault remove <vault> <name>` | Removes a file from the vault |
 | `vault rename <vault> <old> <new>` | Renames a file in the vault |
@@ -159,7 +167,7 @@ vault qr open home.vaultqr
 
 | Command | What it does |
 |---|---|
-| `vault password --length 32` | Generates a password. `--check <password>` measures one |
+| `vault password --length 32` | Generates a password. `--check` measures one, asking for it |
 | `vault hash <file>` | SHA-256 and SHA-512 of a file |
 | `vault vaults [folder]` | Lists the `.vault` files in a folder |
 | `vault benchmark` | Measures the speed of your computer |
@@ -191,7 +199,7 @@ Start with `vault doctor`. It shows the Node.js version and which copy of the pr
 | `EACCES: permission denied` (macOS, Linux) | npm cannot write to its folder. Do not use `sudo`: follow [these steps](#eacces-on-macos-and-linux) |
 | `npm.ps1 cannot be loaded because running scripts is disabled` (Windows) | PowerShell blocks scripts. Use `npm.cmd install -g @vaultsemplice/cli`, then start the program with `vault.cmd`. The Command Prompt (`cmd`) does not have this limit |
 | `EEXIST: file already exists` | Another program already owns the name `vault`, often HashiCorp Vault. Do not use `--force`, which would replace it. Use `npx @vaultsemplice/cli` |
-| `EBADENGINE`, `Node.js … detected: Node.js 18 or newer is required` | Update Node.js from [nodejs.org](https://nodejs.org) |
+| `EBADENGINE`, `Node.js … detected: Node.js 22 or newer is required` | Update Node.js from [nodejs.org](https://nodejs.org) |
 | `E404 Not Found` | Check the name, `@vaultsemplice/cli`, and that `npm config get registry` answers `https://registry.npmjs.org/` |
 | `ENOTFOUND`, `ETIMEDOUT`, `ECONNRESET` | npm cannot reach the internet. Try again; on a company network set the proxy with `npm config set https-proxy http://address:port` |
 | `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | A company network or an antivirus inspects connections. Ask for its certificate and set `NODE_EXTRA_CA_CERTS=/path/certificate.pem`. Do not turn off `strict-ssl` |
@@ -230,7 +238,8 @@ If you use nvm, skip this: nvm already has its own folder.
 | `The vault doesn't contain a valid v2 archive` | It holds a single file: use `vault open` instead of `list`, `extract` and the like |
 | `This private key is not the one the vault was made for` | Use the `.vspriv` file created together with the public key used to encrypt |
 | `This vault has expired`, `Maximum number of opens reached` | Whoever created the vault set that limit: ask them for a new one |
-| `Password too short` | At least 10 characters for private keys, recovery documents and Vault QR |
+| `Password too short` | Every new password needs at least 10 characters. Old vaults with a shorter one still open |
+| `Another command is updating the count of openings` | Wait for the other command. If none is running, delete the folder shown in the message |
 | `Too much data for one archive` | Split the files into more archives |
 | The browser does not open with `vault login` | Copy the address shown in the terminal. The browser must be on the same computer |
 
@@ -239,7 +248,7 @@ Still stuck? Write to info@vaultsemplice.com or open an [issue](https://github.c
 ## Privacy
 
 - Files, names and passwords stay on your computer. The program has no statistics or tracking.
-- Without an account, it connects to the internet only when you run `vault update`.
+- Without an account, it connects to the internet only when you run `vault update` on a copy installed with npm.
 - If you connect an account, it sends the kind of action (created, opened, keys) and the kind of vault, never files, names or passwords. `VAULT_NO_ACTIVITY=1` turns this off.
 - When you install with npm, your computer contacts the npm registry, which has its own [privacy policy](https://docs.npmjs.com/policies/privacy). We see only the total number of downloads.
 
@@ -252,6 +261,7 @@ Commands end with code `0` when they succeed and another number when they fail. 
 | Variable | Effect |
 |---|---|
 | `VAULT_NO_ACTIVITY=1` | Sends no activity to the connected account |
+| `VAULT_ALLOW_LEGACY_PASSWORD_FORMS=1` | Only to recover a private key or a recovery document whose right password is refused: also tries accents and a final Enter as older versions saved them. Then create a new one |
 | `VAULT_NO_BROWSER=1` | Prints the sign-in address without opening the browser |
 | `NO_COLOR=1` | No colours, and Vault QR codes are not drawn in the terminal |
 

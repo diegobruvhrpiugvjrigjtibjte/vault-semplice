@@ -117,3 +117,46 @@ test('il contenitore resta leggibile dopo una nuova importazione del modulo', as
   const unlocked = await fresh.unlockPrivateKey(privateFile, password);
   assert.deepEqual((await fresh.decryptPostQuantum(vault, unlocked.secretKey, unlocked.keyId)).bytes, original);
 });
+
+test('PQ2 readers report verified header authentication, preserve markerless compatibility',async()=>{
+  const old = await encryptPostQuantum(original,{fileName:'fixture',__legacyV2:true},pair.publicKey,pair.keyId);
+  const mid = await encryptPostQuantum(original,{fileName:'fixture',__markerlessAadV2:true},pair.publicKey,pair.keyId);
+  for(const [sample,expected] of [[old,false],[mid,true],[vault,true]]){
+    const unlocked=await unlockPrivateKey(privateFile,password);
+    assert.equal((await decryptPostQuantum(sample,unlocked.secretKey,unlocked.keyId)).headerAuthenticated,expected);
+  }
+  // An old fixture must not be reported as authenticated merely because its
+  // untrusted header happens to claim AAD. Construct the test entirely locally.
+  const parsed=parseContainer(old);
+  const modified=new TextEncoder().encode(JSON.stringify({...parsed.header,headerAuthentication:'AES-GCM-AAD'}));
+  const lead=new Uint8Array(12);lead.set(old.subarray(0,8));new DataView(lead.buffer).setUint32(8,modified.length,false);
+  const changed=Buffer.concat([lead,modified,old.subarray(12+parsed.headerBytes.length)]);
+  const unlocked=await unlockPrivateKey(privateFile,password);
+  await assert.rejects(decryptPostQuantum(changed,unlocked.secretKey,unlocked.keyId));
+  const E=await import('../core/vault-engine.mjs');
+  await assert.rejects(E.openPostQuantum(changed,privateFile,password));
+});
+
+test('legacy key writer and parser validate new password, costs and schema',async()=>{
+  await assert.rejects(protectPrivateKey(pair.secretKey,pair.publicKey,pair.keyId,'x'),/password/i);
+  await assert.rejects(protectPrivateKey(pair.secretKey,pair.publicKey,'wrong',password),/key pair/i);
+  const x=JSON.parse(privateFile);x.argon2.iterations=1.5;
+  await assert.rejects(unlockPrivateKey(JSON.stringify(x),password));
+  const parsed=parseContainer(vault);
+  const modified=new TextEncoder().encode(JSON.stringify({...parsed.header,lengths:{...parsed.header.lengths,extra:0}}));
+  const lead=new Uint8Array(12);lead.set(vault.subarray(0,8));new DataView(lead.buffer).setUint32(8,modified.length,false);
+  assert.throws(()=>parseContainer(Buffer.concat([lead,modified,vault.subarray(12+parsed.headerBytes.length)])),/Invalid vault/);
+});
+
+test('legacy caller retains an unlocked key across two opens and an authentication failure',async()=>{
+ const unlocked=await unlockPrivateKey(privateFile,password);
+ const copy=unlocked.secretKey.slice();
+ try {
+  assert.deepEqual((await decryptPostQuantum(vault,unlocked.secretKey,unlocked.keyId)).bytes,original);
+  assert.deepEqual(unlocked.secretKey,copy);
+  const damaged=vault.slice();damaged[damaged.length-1]^=1;
+  await assert.rejects(decryptPostQuantum(damaged,unlocked.secretKey,unlocked.keyId));
+  assert.deepEqual(unlocked.secretKey,copy);
+  assert.deepEqual((await decryptPostQuantum(vault,unlocked.secretKey,unlocked.keyId)).bytes,original);
+ } finally {unlocked.secretKey.fill(0);copy.fill(0);}
+});

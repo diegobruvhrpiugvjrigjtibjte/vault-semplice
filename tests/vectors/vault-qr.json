@@ -1,6 +1,6 @@
 {
   "format": "VQR1",
-  "spec": "src/engine/VAULT-QR.md",
+  "spec": "docs/VAULT-QR.md",
   "vectors": [
     {
       "name": "link",
