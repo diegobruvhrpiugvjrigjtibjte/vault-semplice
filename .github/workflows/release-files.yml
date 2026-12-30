@@ -1,0 +1,25 @@
+# Puts files that were already built on GitHub in a draft release, without passing through a personal computer.
+# Every file must match the SHA256SUMS.txt that is already in the release.
+name: release-files
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: Temporary address of the zip with the files, required: true }
+      tag: { description: Tag of the draft release, required: true }
+permissions: { contents: write }
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          URL: ${{ inputs.url }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          echo "::add-mask::$URL"
+          curl -fsSL --retry 3 -o files.zip "$URL"
+          unzip -q files.zip -d files
+          gh release download "$TAG" -p SHA256SUMS.txt
+          cd files
+          for f in VaultSemplice-*; do grep -F "  $f" ../SHA256SUMS.txt | sha256sum -c -; gh release upload "$TAG" "$f"; done
