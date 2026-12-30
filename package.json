@@ -26,8 +26,8 @@
     "build:cli": "node scripts/build-cli-bundles.mjs"
   },
   "dependencies": {
-    "@noble/curves": "^2.0.1",
-    "@noble/post-quantum": "^0.5.4",
+    "@noble/curves": "^2.5.2",
+    "@noble/post-quantum": "^0.8.1",
     "hash-wasm": "^4.12.0",
     "qrcode-generator": "^2.0.4"
   },
