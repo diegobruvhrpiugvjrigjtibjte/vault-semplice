@@ -17,7 +17,7 @@ Funziona con Node.js 20.19 o successivo, nei browser moderni, in Deno, Bun e Clo
 ## Installazione
 
 ```sh
-npm install ./vaultsemplice-core-4.4.0.tgz
+npm install ./vaultsemplice-core-4.4.1.tgz
 ```
 
 Scarica il pacchetto dal [portale sviluppatori](https://vaultsemplice.com/developers/account#downloads), con un profilo professionale gratuito: la tua copia arriva con il suo SHA-256 e una firma personale. Non è su npm.

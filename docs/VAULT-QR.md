@@ -37,8 +37,9 @@ https://vaultsemplice.com/qr#VQR1.<data>
 - Additional authenticated data: bytes 0 to 30 (version, parameters, salt, nonce), so none of
   them can be changed without the decryption failing.
 - Plaintext: the content as UTF-8, followed by zero bytes up to the next multiple of 16 (at
-  least one zero byte). Readers verify canonical padding length, a nonempty UTF-8 body, no embedded zero bytes and the 500-byte limit, then remove the trailing zero bytes. The content itself must not
-  contain a zero byte. Maximum content: 500 bytes.
+  least one zero byte). Readers verify canonical padding length, a nonempty UTF-8 body, no embedded zero bytes and the 2000-byte reading limit, then remove the trailing zero bytes. The content itself must not
+  contain a zero byte. Maximum content: the apps create codes of up to
+  500 bytes, which phones scan easily; QR Art Studio creates up to 2000. Every reader must accept 2000.
 - Writers require at least 10 UTF-16 code units after NFC normalization. Existing codes are not subject to the creation minimum.
 
 ## Showing the content

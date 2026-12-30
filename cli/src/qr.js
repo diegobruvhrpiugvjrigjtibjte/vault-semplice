@@ -167,7 +167,7 @@ async function openQr(input, opts = {}) {
   // VQR1 maximum padded plaintext 512 bytes, plus 47 bytes of header/tag.
   const marker = source.indexOf('VQR1.');
   const encoded = marker < 0 ? '' : source.slice(marker + 5).split(/[\s&?#]/)[0];
-  if (source.length > 64 * 1024 || encoded.length > Math.ceil((Math.ceil((VQR.MAX_BYTES + 1) / 16) * 16 + 47) * 4 / 3)) throw new Error(t('qr.err.too_long'));
+  if (source.length > 64 * 1024 || encoded.length > Math.ceil(VQR.MAX_CODE_BYTES * 4 / 3)) throw new Error(t('qr.err.too_long'));
   try { VQR.parse(source); } catch (err) { throw qrError(err); }
   const password = opts.password ?? await promptPassword(t('qr.askOpenPassword') + ' ');
   ui.info(t('qr.opening'));

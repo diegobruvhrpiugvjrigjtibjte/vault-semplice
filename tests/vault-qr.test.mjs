@@ -8,7 +8,7 @@ const vectors = JSON.parse(readFileSync(new URL('./vectors/vault-qr.json', impor
 const code = async (p) => { try { await p; return 'ok'; } catch (e) { return e.code || e.message; } };
 
 test('vault-qr: shared vectors open with the expected content', async () => {
-  assert.ok(vectors.length >= 5);
+  assert.ok(vectors.length >= 6);
   for (const v of vectors) {
     const pw = v.name === 'nfd-password' ? 'café password' : v.password;
     assert.equal(await VQR.open(v.link, pw), v.content, v.name);
@@ -75,10 +75,10 @@ test('vault-qr: QR matrix and SVG', async () => {
 });
 
 test('QR decoder bounds encoded inputs before deriving a key',()=>{
- assert.equal(VQR.MAX_CODE_BYTES,559);
+ assert.equal(VQR.MAX_CODE_BYTES,2063);
  assert.throws(()=>VQR.parse('VQR1.'+'a'.repeat(10000)));
  assert.throws(()=>VQR.parse('x'.repeat(65537)+vectors[0].code));
- for(const n of [62,64,560]){
+ for(const n of [62,64,2064]){
    const bytes=new Uint8Array(n);bytes.set([1,16,3]);
    assert.throws(()=>VQR.parse('VQR1.'+Buffer.from(bytes).toString('base64url')));
  }

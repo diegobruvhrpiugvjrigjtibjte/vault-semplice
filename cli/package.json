@@ -1,6 +1,6 @@
 {
   "name": "@vaultsemplice/cli",
-  "version": "4.3.0",
+  "version": "4.3.1",
   "description": "Vault Semplice for the terminal: encrypt files and folders into .vault files with a password (Argon2id + AES-256-GCM) or post-quantum keys (ML-KEM-1024 + X25519). English and Italian, no account needed.",
   "keywords": [
     "encryption",

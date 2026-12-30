@@ -17,7 +17,7 @@ It runs on Node.js 20.19 or later, in modern browsers, Deno, Bun and Cloudflare 
 ## Install
 
 ```sh
-npm install ./vaultsemplice-core-4.4.0.tgz
+npm install ./vaultsemplice-core-4.4.1.tgz
 ```
 
 Download the package from the [developer portal](https://vaultsemplice.com/developers/account#downloads), with a free professional profile: your copy comes with its SHA-256 checksum and a personal signature. It is not on npm.

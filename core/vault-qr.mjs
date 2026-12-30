@@ -13,9 +13,10 @@ export const VERSION = 1;
 export const MEM_LOG2 = 16;      // 2^16 KiB = 64 MiB
 export const PASSES = 3;
 export const MAX_BYTES = 500;    // keeps the QR code easy to scan
+export const MAX_READ_BYTES = 2000; // QR Art Studio makes longer codes: every app must open them
 export const MIN_PASSWORD = 10;
 const HEADER = 3, SALT = 16, NONCE = 12, TAG = 16;
-const MAX_PADDED = Math.ceil((MAX_BYTES + 1) / 16) * 16;
+const MAX_PADDED = Math.ceil((MAX_READ_BYTES + 1) / 16) * 16;
 export const MAX_CODE_BYTES = HEADER + SALT + NONCE + TAG + MAX_PADDED;
 
 const enc = new TextEncoder();
@@ -109,7 +110,7 @@ export async function open(input, password) {
   let end = plain.length;
   while (end > 0 && plain[end - 1] === 0) end--;
   try {
-    if (!end || end > MAX_BYTES || plain.length !== Math.ceil((end + 1) / 16) * 16 || plain.subarray(0,end).includes(0)) throw fail('damaged');
+    if (!end || end > MAX_READ_BYTES || plain.length !== Math.ceil((end + 1) / 16) * 16 || plain.subarray(0,end).includes(0)) throw fail('damaged');
     return dec.decode(plain.subarray(0, end));
   } catch { throw fail('damaged'); } finally { plain.fill(0); }
 }

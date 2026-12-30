@@ -2388,6 +2388,7 @@ var vault_qr_exports = {};
 __export(vault_qr_exports, {
   MAX_BYTES: () => MAX_BYTES,
   MAX_CODE_BYTES: () => MAX_CODE_BYTES,
+  MAX_READ_BYTES: () => MAX_READ_BYTES,
   MEM_LOG2: () => MEM_LOG2,
   MIN_PASSWORD: () => MIN_PASSWORD,
   OPEN_URL: () => OPEN_URL,
@@ -4048,12 +4049,13 @@ var VERSION = 1;
 var MEM_LOG2 = 16;
 var PASSES = 3;
 var MAX_BYTES = 500;
+var MAX_READ_BYTES = 2e3;
 var MIN_PASSWORD = 10;
 var HEADER = 3;
 var SALT = 16;
 var NONCE = 12;
 var TAG = 16;
-var MAX_PADDED = Math.ceil((MAX_BYTES + 1) / 16) * 16;
+var MAX_PADDED = Math.ceil((MAX_READ_BYTES + 1) / 16) * 16;
 var MAX_CODE_BYTES = HEADER + SALT + NONCE + TAG + MAX_PADDED;
 var enc = new TextEncoder();
 var dec = new TextDecoder("utf-8", { fatal: true });
@@ -4156,7 +4158,7 @@ async function open(input, password) {
   let end = plain.length;
   while (end > 0 && plain[end - 1] === 0) end--;
   try {
-    if (!end || end > MAX_BYTES || plain.length !== Math.ceil((end + 1) / 16) * 16 || plain.subarray(0, end).includes(0)) throw fail("damaged");
+    if (!end || end > MAX_READ_BYTES || plain.length !== Math.ceil((end + 1) / 16) * 16 || plain.subarray(0, end).includes(0)) throw fail("damaged");
     return dec.decode(plain.subarray(0, end));
   } catch {
     throw fail("damaged");
@@ -4233,6 +4235,7 @@ function qrSvg(text, { moduleSize = 8, margin = 4 } = {}) {
 0 && (module.exports = {
   MAX_BYTES,
   MAX_CODE_BYTES,
+  MAX_READ_BYTES,
   MEM_LOG2,
   MIN_PASSWORD,
   OPEN_URL,

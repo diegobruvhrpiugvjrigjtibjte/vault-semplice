@@ -1,5 +1,15 @@
 # Changelog · Novità
 
+## 4.3.1
+
+**English**
+
+- Vault QR: long codes (more than 500 bytes) made with QR Art Studio open again. Version 4.3.0 refused them by mistake.
+
+**Italiano**
+
+- Vault QR: i codici lunghi (oltre 500 byte) creati con QR Art Studio si aprono di nuovo. La versione 4.3.0 li rifiutava per errore.
+
 ## 4.3.0
 
 **English**
